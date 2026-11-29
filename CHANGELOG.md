@@ -30,6 +30,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   answer first in its goal, a "quick" badge on one that is easy to answer, and how long it
   has been open ("open 3 hours"). Questions without a goal come last under an "Other"
   heading when other questions have a goal, as on the page.
+- A reworded question says so in its header, "reworded (version 2)", and an answer in the
+  thread names the option picked with its text, "answered (b) Keep it", from the wording it
+  was given on, as Tempo's page does.
 - Text sizes follow Herdr's terminal font size, and colours follow Herdr's theme.
 - Unit tests for how question text becomes Markdown, and CI (continuous integration) that
   runs the lint and the tests on every pull request.
