@@ -40,7 +40,8 @@ while the panel is hidden.
     command wasn't found. Install it with /tempo:install.", the error text, "Reading…",
     "This space isn't on this computer." or "No open questions here."
 - **A question:** scrolls; 12px padding, 12px gaps. Top to bottom:
-  - The label in `accent` and the goal in `dim`, at `size(-1)`; the title below,
+  - The label in `accent`, "reworded (version N)" once Claude has reworded it, and the
+    goal, these two in `dim`, at `size(-1)`; the title below,
     `size(2)`, semibold; then the facts line (not once the question was answered
     elsewhere) and the start-here line, as in the list.
   - While Claude owes a reply: "Waiting on Claude to answer your follow-up." in `working`
@@ -60,8 +61,11 @@ while the panel is hidden.
     for more context: the question stays open."
   - **Thread**, when the question has entries: a "Thread" heading, then one `surface` block
     per entry (radius 6, 8x6px padding): "You" or "Claude" and the time (`YYYY-MM-DD
-    HH:MM`) in `dim`, then the text as Markdown. An answer reads `answered (b): <note>`; a
-    new version reads `reworded the question: <why>`.
+    HH:MM`) in `dim`, then the text as Markdown. An answer reads `answered (b) <option>`, then
+    the note on the next line, the option's text taken from the version the answer was given
+    on (`versions` in `tempo show --json`: after a reword the same letter may name another
+    option); `answered (b): <note>` when that text isn't found. A new version reads
+    `reworded the question: <why>`.
 
 ## How it behaves
 
