@@ -32,6 +32,30 @@ export function localTime(stamp) {
   return `${day} ${two(at.getHours())}:${two(at.getMinutes())}`;
 }
 
+// How long a question has been open, in the largest whole unit, as Tempo's page says it
+// (openFor() in tempo/page.js): "open 3 hours". At least a minute, so a question asked a
+// moment ago reads "open 1 minute".
+/**
+ * @param {unknown} createdAt
+ * @param {number} [now]
+ */
+export function openFor(createdAt, now = Date.now()) {
+  const at = new Date(/** @type {string} */ (createdAt)).getTime();
+  if (Number.isNaN(at)) return "";
+  const minutes = Math.max(1, Math.floor((now - at) / 60000));
+  for (const [length, unit] of /** @type {const} */ ([
+    [24 * 60, "day"],
+    [60, "hour"],
+    [1, "minute"],
+  ])) {
+    if (minutes >= length) {
+      const amount = Math.floor(minutes / length);
+      return `open ${amount} ${unit}${amount === 1 ? "" : "s"}`;
+    }
+  }
+  return "";
+}
+
 // What went wrong, for people: what failed, and why if known. Tempo's own message is
 // kept (its last line: a Python error ends with the one that says what happened);
 // Herdr's and JavaScript's are put in words.
