@@ -257,8 +257,8 @@ export default class Tempo extends View {
   // Another space shows: its last list and count at once (if seen before), then a fresh
   // read. A task render starts calls this, and so does a timer, since a hidden panel never
   // draws.
-  // Once per switch: a read that fails leaves this.mine on the old space, and must not
-  // make every tick read again.
+  // Once per switch: a read that fails leaves the panel without a list, and must not make
+  // every tick read again.
   /** @param {AsyncContext} cx */
   switchSpace(cx) {
     const cwd = shownFolder();
@@ -268,11 +268,15 @@ export default class Tempo extends View {
     if (cwd && last) {
       this.mine = { cwd, questions: last, project: last[0]?.project ?? null };
       showCount(last.length);
+    } else {
+      // Never seen: "Reading…" until the read ends, never the last space's questions.
+      this.mine = null;
     }
     // The panel shows the shown space's project alone: a question of another one closes.
     if (this.open && this.open.project !== (last?.[0]?.project ?? null)) this.open = null;
     cx.notify();
-    cx.spawn((cx) => this.refresh(cx));
+    // At once, dropping a read still running for the last space instead of waiting for it.
+    cx.spawn((cx) => this.refresh(cx, true));
   }
 
   // A read asked for while one runs is done right after it, so no change is missed.
