@@ -15,7 +15,7 @@ export const REWATCH_MS = 60000;
 export const FIND_MS = 30000;
 // How often to look for another shown space. Cheap (no program runs), and it keeps the count
 // on the Tempo button right while the panel is hidden, when it never draws.
-export const SPACE_MS = 1000;
+export const SPACE_MS = 300;
 // How long any tempo command may run before it's stopped and counts as failed.
 export const TEMPO_TIMEOUT_MS = 15000;
 // A timer tick can come a little early; a read this close to due counts as due, so it
