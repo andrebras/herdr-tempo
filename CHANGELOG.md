@@ -14,8 +14,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Click a question to read its context, its options (the recommended one marked) and its
   thread. Pick an option, add a note if you like, and send the answer; or send only the
   note to ask Claude for more context.
-- After an answer, the panel opens the project's next open question, or goes back to the
-  list when none is left.
+- After an answer, the panel goes back to the list of open questions.
 - A notice in Herdr when a new question arrives. Clicking it shows the panel, or the
   question when the panel already shows.
 - While the panel is hidden, the Tempo button shows how many questions are open.

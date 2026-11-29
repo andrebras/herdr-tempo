@@ -84,8 +84,7 @@ while the panel is hidden.
   back to the list. A click on an option picks it, and a second click unpicks it.
 - **Send answer** (only with an option picked): `tempo answer <n> <letter> --project <p>
   --version=<shown version>`, with `--note=<note>` when the note isn't empty. Then a
-  "Answered Q<n>" notice, and the project's next open question opens, or the list when none
-  is left.
+  "Answered Q<n>" notice, and the panel goes back to the list of open questions.
 - **A reword while answering:** when the open question reloads at a new version, or Tempo
   refuses the answer ("changed since you looked at it"), the pick is cleared and a notice
   says so: "Claude reworded this question while you were answering it (now version <v>).",
@@ -173,8 +172,8 @@ while the panel is hidden.
   "open 1 minute" and the age moves on while the panel shows.
 - Clicking a question shows its context, its options with "recommended" on the right one,
   the note box and the two buttons; "Send answer" stays dim until an option is picked.
-- Picking an option and sending answers it in Tempo, shows "Answered Q<n>" and opens the
-  next question.
+- Picking an option and sending answers it in Tempo, shows "Answered Q<n>" and goes back
+  to the list.
 - A note sent with "Ask for more context" appears in the thread, and the waiting line
   shows.
 - `tempo add` in another terminal shows a notice within a few seconds, and the list gains
