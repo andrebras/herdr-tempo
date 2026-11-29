@@ -23,16 +23,26 @@ while the panel is hidden.
   while a question is open.
 - **List:** scrolls; 8px padding, 2px between rows.
   - **Goal headings:** the goal's name, `size(-1)`, `dim`, 6px above, cut when too long.
-    Questions without a goal come last, with no heading.
+    Questions without a goal come last, under "Other" when any question has a goal, and
+    with no heading when none has, as on Tempo's page.
   - **Rows:** 6x5px padding, radius 6, `hover` fill on hover. The label (`Q12`, at least
     34px, never wrapped) in `accent`, or `working` while Claude owes a reply to a
-    follow-up; then the title, wrapped.
+    follow-up; then, 2px apart, the title, wrapped; the start-here line, if any; and the
+    facts line.
+  - **Badges:** 7px side padding, fully rounded, semibold, `size(-2)`.
+  - **Start-here line**, on the question with `start_here`: a "Start here" badge
+    (`accent` fill, `accent_foreground` text), then the reason as Tempo has it ("unlocks
+    Q2 and Q3") in `accent`, `size(-1)`.
+  - **Facts line:** a "quick" badge (`raised` fill, `muted` text) when `quick` is true,
+    then how long the question has been open ("open 3 hours", in the largest whole unit,
+    as Tempo's page says it), `muted`, `size(-1)`.
   - **Status line**, when there is nothing to list: one `size(-1)` `muted` line. "The tempo
     command wasn't found. Install it with /tempo:install.", the error text, "Reading…",
     "This space isn't on this computer." or "No open questions here."
 - **A question:** scrolls; 12px padding, 12px gaps. Top to bottom:
   - The label in `accent` and the goal in `dim`, at `size(-1)`; the title below,
-    `size(2)`, semibold.
+    `size(2)`, semibold; then the facts line (not once the question was answered
+    elsewhere) and the start-here line, as in the list.
   - While Claude owes a reply: "Waiting on Claude to answer your follow-up." in `working`
     on `raised`, radius 6.
   - The context, as Markdown at `size(1)`, selectable.
@@ -139,6 +149,8 @@ while the panel is hidden.
 - **Pass the note as one word** (`--note=<note>`) and the follow-up after `--`, so text that
   starts with a dash isn't read as an option.
 - `tempo show --json` has no waiting state; take it from the list.
+- **Redraw once a minute** while the panel shows: a read draws only when the questions
+  change, so the ages ("open 3 hours") would stop moving.
 - **The note box types the line break before it reports Cmd+Enter** (its `submit` event,
   with `secondary` set). Take out the `\n` just before the cursor before sending.
 - A database set with `TEMPO_DB`, or a branch's own, isn't watched; the timer still reads
@@ -151,7 +163,10 @@ while the panel is hidden.
 - `herdr-app check mods/tempo` passes.
 - The Tempo button shows and hides the panel beside Files and Changes.
 - In a project with questions under two goals and one without, the panel lists them under
-  two headings, the one without a goal last.
+  three headings, the one without a goal last under "Other".
+- A question added with `--start-here "unlocks Q2"` shows "Start here" and "unlocks Q2";
+  one with a recommended option and at most three options shows "quick"; each shows
+  "open 1 minute" and the age moves on while the panel shows.
 - Clicking a question shows its context, its options with "recommended" on the right one,
   the note box and the two buttons; "Send answer" stays dim until an option is picked.
 - Picking an option and sending answers it in Tempo, shows "Answered Q<n>" and opens the

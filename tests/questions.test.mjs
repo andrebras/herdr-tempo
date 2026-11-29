@@ -80,7 +80,7 @@ test("no new questions, no toasts", () => {
   assert.deepEqual(toasts([], { project: "alpha", shown: true, reveal }), []);
 });
 
-test("questions group by goal in tempo's order, those without one last", () => {
+test("questions group by goal in tempo's order, those without one last under Other", () => {
   const q1 = { number: 1, goal: null };
   const q2 = { number: 2, goal: "Ship" };
   const q3 = { number: 3, goal: "Fix" };
@@ -89,9 +89,15 @@ test("questions group by goal in tempo's order, those without one last", () => {
   assert.deepEqual(goals([q1, q2, q3, q4, q5]), [
     ["Ship", [q2, q4]],
     ["Fix", [q3]],
-    ["", [q1, q5]],
+    ["Other", [q1, q5]],
   ]);
   assert.deepEqual(goals([]), []);
+});
+
+test("with no goal at all, the questions get no heading, as on the page", () => {
+  const q1 = { number: 1, goal: null };
+  const q2 = { number: 2 };
+  assert.deepEqual(goals([q1, q2]), [["", [q1, q2]]]);
 });
 
 test("the open question closes when another project shows", () => {

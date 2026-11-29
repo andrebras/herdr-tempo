@@ -1,7 +1,7 @@
 // Tests for text.js: the text the panel shows, worked out from Tempo's data.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entryText, friendly, lineBreaks, localTime, place } from "../mods/tempo/text.js";
+import { entryText, friendly, lineBreaks, localTime, openFor, place } from "../mods/tempo/text.js";
 
 // A zone east of UTC, so a time shown in UTC can't pass for local time.
 process.env.TZ = "Asia/Kolkata";
@@ -79,4 +79,24 @@ test("a thread entry says what happened", () => {
   assert.equal(entryText({ kind: "reword", body: "shorter" }), "reworded the question: shorter");
   assert.equal(entryText({ kind: "reword" }), "reworded the question");
   assert.equal(entryText({ kind: "reply", body: "More, please." }), "More, please.");
+});
+
+test("openFor says how long a question has been open, in the largest whole unit, as the page does", () => {
+  const now = Date.parse("2026-01-31T12:00:00Z");
+  const cases = {
+    "2026-01-31T11:59:50Z": "open 1 minute",
+    "2026-01-31T11:58:00Z": "open 2 minutes",
+    "2026-01-31T11:00:00Z": "open 1 hour",
+    "2026-01-31T09:01:00Z": "open 2 hours",
+    "2026-01-30T12:00:00Z": "open 1 day",
+    "2026-01-28T11:00:00Z": "open 3 days",
+  };
+  for (const [createdAt, text] of Object.entries(cases)) assert.equal(openFor(createdAt, now), text);
+});
+
+test("openFor counts a time in the future as a minute, and shows nothing for no time", () => {
+  const now = Date.parse("2026-01-31T12:00:00Z");
+  assert.equal(openFor("2026-01-31T12:05:00Z", now), "open 1 minute");
+  assert.equal(openFor("not a time", now), "");
+  assert.equal(openFor(undefined, now), "");
 });

@@ -37,7 +37,7 @@ import { parseCommand } from "./commands.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
 import { closes, goals, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
-import { entryText, friendly, lineBreaks, localTime, place } from "./text.js";
+import { entryText, friendly, lineBreaks, localTime, openFor, place } from "./text.js";
 import {
   BRIEF_TOAST_MS,
   DUE_SLACK_MS,
@@ -143,6 +143,8 @@ export default class Tempo extends View {
   sending;
   /** @type {import("gpui-base").TextareaState} the note */
   note;
+  /** @type {number} the minute of the last timed redraw, so the ages ("open 3 hours") move on */
+  minute;
 
   /**
    * @param {unknown} _props
@@ -164,6 +166,7 @@ export default class Tempo extends View {
     this.missed = false;
     this.open = null;
     this.sending = false;
+    this.minute = 0;
     // One note for both buttons, as on Tempo's page: it goes with the answer, or alone
     // as a request for more context.
     this.note = TextareaState.new({ placeholder: "A note, or what you need to know" });
@@ -182,6 +185,13 @@ export default class Tempo extends View {
       }
       const wait = readEvery(this.watching && !this.missed, window()?.visible !== false);
       if (Date.now() - this.last >= wait - DUE_SLACK_MS) cx.spawn((cx) => this.refresh(cx, false, true));
+      // A read draws only when the questions change, so once a minute the shown panel draws
+      // anyway, and each question's age keeps up.
+      const minute = Math.floor(Date.now() / 60000);
+      if (minute !== this.minute && window()?.visible !== false && panelShown()) {
+        this.minute = minute;
+        cx.notify();
+      }
     });
     cx.spawn(async (cx) => {
       for (;;) {
@@ -627,7 +637,15 @@ export default class Tempo extends View {
           .text_color(q.waiting ? t.working : t.accent)
           .child(q.label),
       )
-      .child(div().flex_1().min_w(0).child(q.title));
+      .child(
+        v_flex()
+          .flex_1()
+          .min_w(0)
+          .gap(2)
+          .child(q.title)
+          .when(Boolean(q.start_here), (el) => el.child(startHere(t, q)))
+          .child(facts(t, q)),
+      );
   }
 
   // One question in full: what it is, the options to pick from, and its thread.
@@ -657,7 +675,9 @@ export default class Tempo extends View {
                 ),
               ),
           )
-          .child(div().text_size(size(2)).font_semibold().child(q.title)),
+          .child(div().text_size(size(2)).font_semibold().child(q.title))
+          .when(!open.left, (el) => el.child(facts(t, q)))
+          .when(Boolean(q.start_here), (el) => el.child(startHere(t, q))),
       )
       .when(Boolean(q.waiting), (el) =>
         el.child(
@@ -885,6 +905,61 @@ async function tempo(path, args, cwd) {
   const r = await exec(path, args, { cwd, timeout: TEMPO_TIMEOUT_MS });
   if (r.code !== 0) throw new Error(r.stderr.trim() || `tempo ${args[0]} failed (${r.code})`);
   return JSON.parse(r.stdout);
+}
+
+// What the page shows under an open question's title: "quick" when it is easy to answer,
+// and how long it has been open.
+/**
+ * @param {Theme} t
+ * @param {Question} q
+ */
+function facts(t, q) {
+  return h_flex()
+    .flex_wrap()
+    .gap(6)
+    .items_center()
+    .text_size(size(-1))
+    .text_color(t.muted)
+    .when(Boolean(q.quick), (el) => el.child(badge("quick", t.raised, t.muted)))
+    .child(openFor(q.created_at));
+}
+
+// The question to answer first in its goal: a "Start here" badge and Claude's reason, as
+// "unlocks Q5 and Q6", in accent.
+/**
+ * @param {Theme} t
+ * @param {Question} q
+ */
+function startHere(t, q) {
+  return h_flex()
+    .flex_wrap()
+    .gap(6)
+    .items_center()
+    .text_size(size(-1))
+    .text_color(t.accent)
+    .child(badge("Start here", t.accent, t.accent_foreground))
+    .child(
+      div()
+        .min_w(0)
+        .child(q.start_here ?? ""),
+    );
+}
+
+/**
+ * @param {string} text
+ * @param {import("gpui-kit").Color} fill
+ * @param {import("gpui-kit").Color} color
+ */
+function badge(text, fill, color) {
+  return div()
+    .flex_none()
+    .px(7)
+    .rounded_full()
+    .bg(fill)
+    .text_color(color)
+    .text_size(size(-2))
+    .font_semibold()
+    .child(text);
 }
 
 /**

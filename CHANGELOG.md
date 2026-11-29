@@ -25,6 +25,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   questions", which only shows the panel.
 - Cmd+Enter (Ctrl+Enter on Linux) in the note box sends the answer when an option is
   picked, else the note as a request for more context.
+- The list and the question show what Tempo's page shows about each open question: a
+  "Start here" badge with Claude's reason (such as "unlocks Q2 and Q3") on the question to
+  answer first in its goal, a "quick" badge on one that is easy to answer, and how long it
+  has been open ("open 3 hours"). Questions without a goal come last under an "Other"
+  heading when other questions have a goal, as on the page.
 - Text sizes follow Herdr's terminal font size, and colours follow Herdr's theme.
 - Unit tests for how question text becomes Markdown, and CI (continuous integration) that
   runs the lint and the tests on every pull request.
