@@ -3,8 +3,11 @@
 
 /**
  * An open question, as `tempo list --json` gives it: the fields the panel reads.
+ * start_here: why to answer it first in its goal (as "unlocks Q5"), or null. quick: easy to
+ * answer (a recommended option, at most three options, never reworded), as Tempo works it out.
  * @typedef {{ number: number, project: string, label: string, title: string, goal?: string | null,
- *   waiting?: boolean | null, created_at: string, updated_at?: string }} Question
+ *   start_here?: string | null, quick?: boolean, waiting?: boolean | null, created_at: string,
+ *   updated_at?: string }} Question
  */
 
 /**
@@ -75,14 +78,20 @@ export function toasts(fresh, { project, shown, reveal }) {
   return list;
 }
 
-// Questions by goal, keeping tempo's order; questions without a goal come last.
+// Questions by goal, keeping tempo's order, each group with the heading to show above it.
+// Questions without a goal come last, under "Other", as on Tempo's page; when no question
+// has a goal there is one group and no heading ("").
 /**
  * @param {Question[]} questions
  * @returns {[string, Question[]][]}
  */
 export function goals(questions) {
   const groups = groupBy(questions, (q) => q.goal ?? "");
-  return [...groups.filter(([g]) => g), ...groups.filter(([g]) => !g)];
+  const withGoal = groups.filter(([g]) => g);
+  const without = groups
+    .filter(([g]) => !g)
+    .map(([, qs]) => /** @type {[string, Question[]]} */ ([withGoal.length ? "Other" : "", qs]));
+  return [...withGoal, ...without];
 }
 
 /**
