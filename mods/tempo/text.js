@@ -97,9 +97,21 @@ export function place(mine) {
 }
 
 // What a thread entry says: an answer with its choice, a reworded question, or the text.
-/** @param {{ kind?: string, choice?: string, body?: string | null }} e */
-export function entryText(e) {
-  if (e.kind === "answer") return `answered (${e.choice})${e.body ? `: ${e.body}` : ""}`;
+// An answer names the option picked, letter and text, as Tempo's page does: "answered (b)
+// Keep it", then the note on the next line. The text comes from the version the answer was
+// given on (versions, as `tempo show --json` has them), since after a reword the same
+// letter may name another option. Without it (an older Tempo), the letter alone.
+/**
+ * @param {{ kind?: string, choice?: string | null, body?: string | null, version?: number }} e
+ * @param {{ version: number, options: { letter: string, text: string }[] }[]} [versions]
+ */
+export function entryText(e, versions = []) {
+  if (e.kind === "answer") {
+    const option = versions.find((v) => v.version === e.version)?.options.find((o) => o.letter === e.choice);
+    const picked = `answered (${e.choice})${option ? ` ${option.text}` : ""}`;
+    if (!e.body) return picked;
+    return option ? `${picked}\n${e.body}` : `${picked}: ${e.body}`;
+  }
   if (e.kind === "reword") return `reworded the question${e.body ? `: ${e.body}` : ""}`;
   return e.body;
 }

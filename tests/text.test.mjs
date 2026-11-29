@@ -101,6 +101,37 @@ test("openFor counts a time in the future as a minute, and shows nothing for no 
   assert.equal(openFor(undefined, now), "");
 });
 
+test("an answer names the picked option's text, from the version it was given on", () => {
+  const versions = [
+    {
+      version: 1,
+      options: [
+        { letter: "a", text: "Redis" },
+        { letter: "b", text: "In-memory" },
+      ],
+    },
+    {
+      version: 2,
+      options: [
+        { letter: "a", text: "SQLite" },
+        { letter: "b", text: "Files" },
+      ],
+    },
+  ];
+  assert.equal(entryText({ kind: "answer", choice: "b", version: 1, body: null }, versions), "answered (b) In-memory");
+  assert.equal(entryText({ kind: "answer", choice: "b", version: 2, body: "" }, versions), "answered (b) Files");
+  assert.equal(
+    entryText({ kind: "answer", choice: "a", version: 1, body: "Fast enough." }, versions),
+    "answered (a) Redis\nFast enough.",
+  );
+});
+
+test("an answer whose option isn't found keeps the letter alone", () => {
+  const versions = [{ version: 1, options: [{ letter: "a", text: "Redis" }] }];
+  assert.equal(entryText({ kind: "answer", choice: "c", version: 1, body: "go" }, versions), "answered (c): go");
+  assert.equal(entryText({ kind: "answer", choice: "a", version: 3, body: "" }, versions), "answered (a)");
+});
+
 test("reworded says which version a reworded question is on, as the page does", () => {
   assert.equal(reworded(2), "reworded (version 2)");
   assert.equal(reworded(1), "");

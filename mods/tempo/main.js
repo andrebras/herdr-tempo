@@ -56,13 +56,14 @@ import {
 /** @typedef {{ cwd: string, project: string | null, questions: Question[] }} Mine the shown space's list */
 /** @typedef {{ letter: string, text: string }} Option */
 /**
- * @typedef {{ id: number, author: string, kind: string, choice?: string, body?: string | null,
- *   created_at: string }} Entry an entry in a question's thread
+ * @typedef {{ id: number, author: string, kind: string, choice?: string | null, body?: string | null,
+ *   version?: number, created_at: string }} Entry an entry in a question's thread
  */
+/** @typedef {{ version: number, options: Option[] }} Version a wording of the question */
 /**
  * A question in full, as `tempo show --json` gives it, with waiting from the list.
  * @typedef {Question & { context: string, options: Option[], recommended?: string | null,
- *   version: number, entries: Entry[] }} Full
+ *   version: number, versions?: Version[], entries: Entry[] }} Full
  */
 /**
  * notice: what changed under the person, such as a reword while they were answering.
@@ -833,7 +834,7 @@ export default class Tempo extends View {
       .bg(t.surface)
       .text_size(size(0))
       .child(h_flex().gap(6).text_size(size(-1)).text_color(t.dim).child(who).child(localTime(e.created_at)))
-      .child(rich(`entry-${open.project}-${open.number}-${e.id}`, entryText(e)));
+      .child(rich(`entry-${open.project}-${open.number}-${e.id}`, entryText(e, open.question?.versions)));
   }
 }
 
