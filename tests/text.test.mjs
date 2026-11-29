@@ -1,7 +1,7 @@
 // Tests for text.js: the text the panel shows, worked out from Tempo's data.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { entryText, friendly, lineBreaks, localTime, openFor, place } from "../mods/tempo/text.js";
+import { entryText, friendly, lineBreaks, localTime, openFor, place, reworded } from "../mods/tempo/text.js";
 
 // A zone east of UTC, so a time shown in UTC can't pass for local time.
 process.env.TZ = "Asia/Kolkata";
@@ -99,4 +99,10 @@ test("openFor counts a time in the future as a minute, and shows nothing for no 
   assert.equal(openFor("2026-01-31T12:05:00Z", now), "open 1 minute");
   assert.equal(openFor("not a time", now), "");
   assert.equal(openFor(undefined, now), "");
+});
+
+test("reworded says which version a reworded question is on, as the page does", () => {
+  assert.equal(reworded(2), "reworded (version 2)");
+  assert.equal(reworded(1), "");
+  assert.equal(reworded(undefined), "");
 });

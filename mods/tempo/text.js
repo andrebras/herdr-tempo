@@ -56,6 +56,13 @@ export function openFor(createdAt, now = Date.now()) {
   return "";
 }
 
+// What the question's header adds once Claude has reworded it, as on Tempo's page:
+// "reworded (version 2)". Nothing for the first version.
+/** @param {number | undefined} version */
+export function reworded(version) {
+  return version && version > 1 ? `reworded (version ${version})` : "";
+}
+
 // What went wrong, for people: what failed, and why if known. Tempo's own message is
 // kept (its last line: a Python error ends with the one that says what happened);
 // Herdr's and JavaScript's are put in words.

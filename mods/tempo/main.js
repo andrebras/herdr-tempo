@@ -37,7 +37,7 @@ import { parseCommand } from "./commands.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
 import { closes, goals, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
-import { entryText, friendly, lineBreaks, localTime, openFor, place } from "./text.js";
+import { entryText, friendly, lineBreaks, localTime, openFor, place, reworded } from "./text.js";
 import {
   BRIEF_TOAST_MS,
   DUE_SLACK_MS,
@@ -667,6 +667,7 @@ export default class Tempo extends View {
               .text_size(size(-1))
               .text_color(t.dim)
               .child(div().text_color(t.accent).child(q.label))
+              .when(q.version > 1, (el) => el.child(div().flex_none().child(reworded(q.version))))
               .when(Boolean(q.goal), (el) =>
                 el.child(
                   div()
