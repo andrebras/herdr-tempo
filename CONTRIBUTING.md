@@ -112,4 +112,4 @@ own stay untouched: set `HERDR_APP_HOME`, `XDG_STATE_HOME` and `HC_SESSION` for 
 ## License
 
 By contributing, you agree that your contributions are licensed under the
-[MIT License](LICENSE), the same license as the project.
+[Apache License 2.0](LICENSE), the same license as the project.
