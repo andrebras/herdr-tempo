@@ -43,16 +43,16 @@ export function unannounced(all, mark) {
   return { fresh, keys };
 }
 
-// The toasts for the new questions, as notify() takes them. Every project's new questions
-// are announced, but only the shown project's (project) open in the panel when clicked:
-// the panel shows that project alone. A command reaches the panel only while it shows
-// (shown), so a hidden one is shown instead (reveal, Herdr's command that shows it).
+// The toasts for the new questions, as notify() takes them, one per project's new
+// question; a click opens it in the panel, whichever project it is in. A command reaches the
+// panel only while it shows (shown), so a hidden one is shown instead (reveal, Herdr's
+// command that shows it).
 /**
  * @param {Question[]} fresh
- * @param {{ project: string | null | undefined, shown: boolean, reveal: Action }} where
+ * @param {{ shown: boolean, reveal: Action }} where
  * @returns {Toast[]}
  */
-export function toasts(fresh, { project, shown, reveal }) {
+export function toasts(fresh, { shown, reveal }) {
   /** @type {Toast[]} */
   const list = fresh.slice(-TOASTS).map((q) => {
     /** @type {Action} */
@@ -62,14 +62,14 @@ export function toasts(fresh, { project, shown, reveal }) {
       body: q.title,
       level: "info",
       timeout: NEW_TOAST_MS,
-      ...(q.project === project ? { action } : {}),
+      action,
     };
   });
   const more = fresh.length - TOASTS;
   if (more > 0) {
     list.push({
       title: `Tempo: and ${more} more new question${more === 1 ? "" : "s"}`,
-      body: "The Tempo panel lists the shown project's questions.",
+      body: "The Tempo panel lists them by project.",
       level: "info",
       timeout: NEW_TOAST_MS,
       ...(shown ? {} : { action: reveal }),
@@ -122,4 +122,49 @@ function groupBy(items, key) {
  */
 export function closes(open, project, moved) {
   return project ? open !== project : moved;
+}
+
+// The project picked in the bar (viewing), kept while it has open questions or while one of its
+// questions is open (open), so a note typed there survives that question leaving; null
+// lists the shown space's project again.
+/**
+ * @param {Question[]} all every project's open questions
+ * @param {string | null} viewing
+ * @param {string | null | undefined} open the open question's project
+ */
+export function stillViewing(all, viewing, open) {
+  if (!viewing || open === viewing || all.some((q) => q.project === viewing)) return viewing;
+  return null;
+}
+
+// The project bar above the list, as the TUI's sidebar has it, so it stays two lines
+// however many projects wait: the listed project (current) with its open count and arrows
+// to the previous and next project, round the list; then the other projects with open
+// questions. The projects are those with open questions, plus the shown space's (here) and
+// the listed one, by name, as the TUI orders them. No bar while every open question is
+// here's and here lists: it would say nothing the list doesn't. With no listed project (the
+// shown space still reads, or isn't on this computer), only the other projects' line.
+/**
+ * @param {Question[]} all every project's open questions
+ * @param {string | null | undefined} here the shown space's project, or its folder's name
+ * @param {string | null | undefined} current the listed project
+ * @returns {{ current: string | null, count: number, previous: string, next: string,
+ *   others: { project: string, count: number }[] } | null}
+ */
+export function projectBar(all, here, current) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const q of all) counts.set(q.project, (counts.get(q.project) ?? 0) + 1);
+  if (counts.size === 0 || (current === here && [...counts.keys()].every((p) => p === here))) return null;
+  const names = [...new Set([...counts.keys(), ...(here ? [here] : []), ...(current ? [current] : [])])].sort((a, b) =>
+    a.toLowerCase().localeCompare(b.toLowerCase()),
+  );
+  const at = current ? names.indexOf(current) : 0;
+  return {
+    current: current ?? null,
+    count: current ? (counts.get(current) ?? 0) : 0,
+    previous: names[(at - 1 + names.length) % names.length],
+    next: names[(at + 1) % names.length],
+    others: names.filter((p) => p !== current && counts.has(p)).map((p) => ({ project: p, count: counts.get(p) ?? 0 })),
+  };
 }

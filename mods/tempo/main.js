@@ -1,4 +1,5 @@
-// Tempo in Herdr: the open questions of the shown space's project, beside the terminals.
+// Tempo in Herdr: the open questions of the shown space's project, beside the terminals,
+// with a bar to step to the other projects' questions, as Tempo's terminal sidebar has.
 // A click shows the question in this panel: its context, its options and its thread. You
 // pick an option (with an optional note) and send it, or ask Claude for more. These are the
 // person's own clicks, sent with `tempo answer` and `tempo reply`, as the page sends them.
@@ -35,7 +36,7 @@ import {
 import { answerArgs, refusal, rewordNotice } from "./answer.js";
 import { parseCommand } from "./commands.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
-import { closes, goals, toasts, unannounced } from "./questions.js";
+import { closes, goals, projectBar, stillViewing, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
 import { entryText, friendly, lineBreaks, localTime, openFor, place, reworded } from "./text.js";
 import {
@@ -79,8 +80,8 @@ const DATABASE = /\/questions\.db(-wal)?$/;
 // The open questions already announced, as "number:project", shared so copies and reloads
 // never repeat a toast.
 const ANNOUNCED = "tempo.announced";
-// The shown project's open-question count: Herdr shows it on the Tempo button while the
-// panel is hidden.
+// Every project's open-question count: Herdr shows it on the Tempo button while the panel
+// is hidden, so a question of another project is never missed.
 const BADGE = "tempo.badge";
 // Text sizes follow the terminal font size (Settings → Look → Terminal font), the one
 // size Herdr lets you change: a question's text is that size (size(1)), the list and the
@@ -122,6 +123,8 @@ export default class Tempo extends View {
   all;
   /** @type {Mine | null} the shown space's list */
   mine;
+  /** @type {string | null} the project picked in the bar, listed instead of the shown space's (null: the shown space's) */
+  viewing;
   /** @type {string | null} why the last read failed */
   error;
   /** @type {Reads} which read counts, and whether another is due */
@@ -159,6 +162,7 @@ export default class Tempo extends View {
     this.looked = 0;
     this.all = [];
     this.mine = null;
+    this.viewing = null;
     this.error = null;
     this.reads = new Reads();
     this.switched = undefined;
@@ -226,7 +230,7 @@ export default class Tempo extends View {
     const parsed = parseCommand(command);
     if (!parsed) return;
     if (parsed.number !== null) return this.show(parsed.project, parsed.number, cx);
-    const first = this.mine?.questions[0];
+    const first = this.viewed()[0];
     if (first) return this.show(first.project, first.number, cx);
     notify({ title: "Tempo", body: "No open questions.", level: "info", timeout: BRIEF_TOAST_MS });
   }
@@ -267,15 +271,16 @@ export default class Tempo extends View {
     const cwd = shownFolder();
     if (cwd === this.switched) return;
     this.switched = cwd;
+    // Another tab shows its own project's list, not the one picked in the bar before.
+    this.viewing = null;
     const last = cwd ? this.known(cwd) : undefined;
     if (cwd && last) {
       this.mine = { cwd, questions: last, project: last[0]?.project ?? null };
-      showCount(last.length);
     } else {
       // Never seen: "Reading…" until the read ends, never the last space's questions.
       this.mine = null;
     }
-    // The panel shows the shown space's project alone: a question of another one closes.
+    // A question of another project closes with the switch.
     if (this.open && this.open.project !== (last?.[0]?.project ?? null)) this.open = null;
     cx.notify();
     // At once, dropping a read still running for the last space instead of waiting for it.
@@ -312,9 +317,9 @@ export default class Tempo extends View {
       // After this.mine: a project's first question is what names the shown project, and
       // the toast's click needs it.
       this.announce(all);
-      const count = mine?.length ?? 0;
-      showCount(count);
-      if (this.open && closes(this.open.project, this.mine?.project, elsewhere)) this.open = null;
+      showCount(all.length);
+      this.viewing = stillViewing(all, this.viewing, this.open?.project);
+      if (this.open && closes(this.open.project, this.viewing ?? this.mine?.project, elsewhere)) this.open = null;
       this.error = null;
       if (this.open) await this.follow(cx);
       if (changed) cx.notify();
@@ -395,6 +400,12 @@ export default class Tempo extends View {
     }
   }
 
+  // The questions the list shows: the project picked in the bar, else the shown space's.
+  viewed() {
+    if (this.viewing) return this.all.filter((q) => q.project === this.viewing);
+    return this.mine?.questions ?? [];
+  }
+
   // The question in every project's list, if it is still open there.
   /**
    * @param {string} project
@@ -409,7 +420,7 @@ export default class Tempo extends View {
   announce(all) {
     const { fresh, keys } = unannounced(all, shared(ANNOUNCED));
     const reveal = { name: "layout.select", args: { stack: "panel-body", child: PANEL, show: true } };
-    for (const toast of toasts(fresh, { project: this.mine?.project, shown: panelShown(), reveal })) notify(toast);
+    for (const toast of toasts(fresh, { shown: panelShown(), reveal })) notify(toast);
     const mark = shared(ANNOUNCED);
     if (!Array.isArray(mark) || mark.join("\n") !== keys.join("\n")) setShared(ANNOUNCED, keys);
   }
@@ -420,6 +431,8 @@ export default class Tempo extends View {
    * @param {AsyncContext} cx
    */
   async show(project, number, cx) {
+    // A question of another project (a toast's click) lists that project once it closes.
+    this.viewing = project === this.mine?.project ? null : project;
     this.open = { project, number, question: null, pick: null, notice: null };
     this.note.set_value("");
     cx.notify();
@@ -594,6 +607,7 @@ export default class Tempo extends View {
             .text_color(t.muted)
             .on_click((_e, cx) => {
               this.open = null;
+              this.viewing = stillViewing(this.all, this.viewing, null);
               cx.notify();
             })
             .child("←"),
@@ -608,7 +622,7 @@ export default class Tempo extends View {
           .text_right()
           .text_size(size(-1))
           .text_color(t.dim)
-          .child(this.open ? `Q${this.open.number}` : place(this.mine)),
+          .child(this.open ? `Q${this.open.number}` : (this.viewing ?? place(this.mine))),
       );
   }
 
@@ -617,18 +631,27 @@ export default class Tempo extends View {
    * @param {string | null} cwd
    */
   list(t, cwd) {
-    const mine = this.mine?.questions ?? [];
+    const mine = this.viewed();
     return v_flex()
-      .id("tempo-list")
       .flex_1()
       .min_h(0)
-      .overflow_y_scrollbar()
-      .p(8)
-      .gap(2)
-      .children([
-        ...this.status(t, cwd, mine),
-        ...goals(mine).flatMap(([goal, qs]) => [...(goal ? [heading(t, goal)] : []), ...qs.map((q) => this.row(t, q))]),
-      ]);
+      .children(this.bar(t))
+      .child(
+        v_flex()
+          .id("tempo-list")
+          .flex_1()
+          .min_h(0)
+          .overflow_y_scrollbar()
+          .p(8)
+          .gap(2)
+          .children([
+            ...this.status(t, cwd, mine),
+            ...goals(mine).flatMap(([goal, qs]) => [
+              ...(goal ? [heading(t, goal)] : []),
+              ...qs.map((q) => this.row(t, q)),
+            ]),
+          ]),
+      );
   }
 
   // A line saying why the list is empty, if it is.
@@ -642,10 +665,94 @@ export default class Tempo extends View {
     if (checking()) text = "";
     else if (this.missing) text = MISSING;
     else if (this.error) text = this.error;
-    else if (!this.tempo || !this.mine) text = cwd ? "Reading…" : "This space isn't on this computer.";
-    else if (mine.length === 0) text = "No open questions here.";
+    else if (!this.tempo || (!this.mine && !this.viewing))
+      text = cwd ? "Reading…" : "This space isn't on this computer.";
+    else if (mine.length === 0) text = this.viewing ? "No open questions left." : "No open questions here.";
     if (text === null) return [];
     return [div().px(4).py(6).text_size(size(-1)).text_color(t.muted).child(text)];
+  }
+
+  // Which project lists, as the TUI's sidebar shows it: "◂ project · N open ▸", the arrows
+  // stepping to the previous and next project, then one line of the other projects with
+  // open questions, cut at the panel's width, each a click away. Two lines however many
+  // projects wait; above the list, so it stays while the list scrolls.
+  /** @param {Theme} t */
+  bar(t) {
+    // Even while the shown space reads or has no folder here, so other projects' questions
+    // are always a click away.
+    if (this.error) return [];
+    const here = this.mine ? (this.mine.project ?? place(this.mine)) : null;
+    const bar = projectBar(this.all, here, this.viewing ?? here);
+    if (!bar) return [];
+    /** @param {string} project */
+    const pick = (project) => (/** @type {any} */ _e, /** @type {Context} */ cx) => {
+      this.viewing = project === here ? null : project;
+      cx.notify();
+    };
+    /**
+     * @param {string} id
+     * @param {string} arrow
+     * @param {string} project
+     */
+    const step = (id, arrow, project) =>
+      div()
+        .id(id)
+        .flex_none()
+        .px(4)
+        .rounded(4)
+        .cursor_pointer()
+        .text_color(t.muted)
+        .hover((s) => s.bg(t.hover))
+        .on_click(pick(project))
+        .child(arrow);
+    return [
+      v_flex()
+        .flex_none()
+        .px(10)
+        .py(6)
+        .gap(2)
+        .border_b(1)
+        .border_color(t.border)
+        .when(bar.current !== null, (el) =>
+          el.child(
+            h_flex()
+              .gap(4)
+              .items_center()
+              .child(step("tempo-previous", "◂", bar.previous))
+              .child(
+                div()
+                  .min_w(0)
+                  .truncate()
+                  .font_semibold()
+                  .child(bar.current ?? ""),
+              )
+              .child(div().flex_none().text_color(t.muted).child(`· ${bar.count} open`))
+              .child(step("tempo-next", "▸", bar.next)),
+          ),
+        )
+        .when(bar.others.length > 0, (el) =>
+          el.child(
+            h_flex()
+              .overflow_hidden()
+              .gap(10)
+              .px(4)
+              .text_size(size(-1))
+              .text_color(t.dim)
+              .children(
+                bar.others.map(({ project, count }) =>
+                  div()
+                    .id(`project-${project}`)
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .hover((s) => s.text_color(t.foreground))
+                    .on_click(pick(project))
+                    .child(`${project} ${count}`),
+                ),
+              ),
+          ),
+        ),
+    ];
   }
 
   /**

@@ -15,14 +15,19 @@ It is a mod, a small plugin that runs inside Herdr.
 ## What it does
 
 - Lists the open questions of the shown space's project, grouped by goal, as Tempo's page
-  does: the question to answer first is marked "Start here" with Claude's reason, an easy
-  one is marked "quick", and each shows how long it has been open.
+  does. A bar above the list, as in Tempo's terminal sidebar, reads `◂ tempo · 2 open ▸`:
+  the arrows step to the previous or next project, and a second line names the other
+  projects with open questions, with their counts. Click one to list its questions.
+- Each question shows what Tempo's page shows: the question to answer first is marked
+  "Start here" with Claude's reason, an easy one is marked "quick", and each shows how
+  long it has been open.
 - Click one to read its context and options. Pick an option, add a note if you like, and
   send it; the panel then goes back to the list. Or send just the note to ask Claude for
   more, and watch the reply arrive in the question's thread.
-- A new question shows a notice in Herdr. Click it to see the question.
+- A new question shows a notice in Herdr. Click it to see the question, whatever its
+  project.
 - While the panel is hidden, the Tempo button in the tab bar shows how many questions are
-  open.
+  open, in every project.
 
 ## Requirements
 

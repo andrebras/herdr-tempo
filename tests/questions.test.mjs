@@ -1,7 +1,7 @@
 // Tests for questions.js: which questions are new, and how the list groups them.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closes, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
+import { closes, projectBar, stillViewing, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
 import { NEW_TOAST_MS } from "../mods/tempo/timing.js";
 
 const q = (number, project, created_at = "2026-01-31T09:05:00Z") => ({ number, project, created_at });
@@ -41,7 +41,7 @@ const fresh = (n, project = "alpha") =>
   Array.from({ length: n }, (_, i) => ({ number: i + 1, project, label: `Q${i + 1}`, title: `Title ${i + 1}` }));
 
 test("a new question of the shown project opens it when the panel shows", () => {
-  const [toast] = toasts(fresh(1), { project: "alpha", shown: true, reveal });
+  const [toast] = toasts(fresh(1), { shown: true, reveal });
   assert.deepEqual(toast, {
     title: "Tempo: Q1 in alpha",
     body: "Title 1",
@@ -52,18 +52,18 @@ test("a new question of the shown project opens it when the panel shows", () => 
 });
 
 test("while the panel is hidden, a click shows it instead", () => {
-  const [toast] = toasts(fresh(1), { project: "alpha", shown: false, reveal });
+  const [toast] = toasts(fresh(1), { shown: false, reveal });
   assert.deepEqual(toast.action, reveal);
 });
 
-test("another project's question toasts with no click", () => {
-  const [toast] = toasts(fresh(1, "beta"), { project: "alpha", shown: true, reveal });
+test("another project's question opens on a click too", () => {
+  const [toast] = toasts(fresh(1, "beta"), { shown: true, reveal });
   assert.equal(toast.title, "Tempo: Q1 in beta");
-  assert.equal("action" in toast, false);
+  assert.deepEqual(toast.action, { name: "tempo.open:1:beta" });
 });
 
 test("the newest few toast each, and one more counts the rest", () => {
-  const list = toasts(fresh(TOASTS + 2), { project: "alpha", shown: true, reveal });
+  const list = toasts(fresh(TOASTS + 2), { shown: true, reveal });
   assert.equal(list.length, TOASTS + 1);
   assert.deepEqual(
     list.slice(0, TOASTS).map((t) => t.body),
@@ -71,13 +71,13 @@ test("the newest few toast each, and one more counts the rest", () => {
   );
   assert.equal(list[TOASTS].title, "Tempo: and 2 more new questions");
   assert.equal("action" in list[TOASTS], false);
-  const one = toasts(fresh(TOASTS + 1), { project: "alpha", shown: false, reveal });
+  const one = toasts(fresh(TOASTS + 1), { shown: false, reveal });
   assert.equal(one[TOASTS].title, "Tempo: and 1 more new question");
   assert.deepEqual(one[TOASTS].action, reveal);
 });
 
 test("no new questions, no toasts", () => {
-  assert.deepEqual(toasts([], { project: "alpha", shown: true, reveal }), []);
+  assert.deepEqual(toasts([], { shown: true, reveal }), []);
 });
 
 test("questions group by goal in tempo's order, those without one last under Other", () => {
@@ -111,4 +111,54 @@ test("an empty list in the same space keeps it, for follow() to see it leave", (
 
 test("an empty list in another space closes it", () => {
   assert.equal(closes("alpha", null, true), true);
+});
+
+test("the bar shows the listed project, its neighbours by name and the others", () => {
+  const all = [q(1, "gamma"), q(2, "alpha"), q(3, "gamma"), q(4, "Beta")];
+  assert.deepEqual(projectBar(all, "alpha", "alpha"), {
+    current: "alpha",
+    count: 1,
+    previous: "gamma",
+    next: "Beta",
+    others: [
+      { project: "Beta", count: 1 },
+      { project: "gamma", count: 2 },
+    ],
+  });
+});
+
+test("the shown project stays in the round with none open, to step back to", () => {
+  const bar = projectBar([q(1, "beta")], "alpha", "beta");
+  assert.equal(bar?.count, 1);
+  assert.equal(bar?.previous, "alpha");
+  assert.deepEqual(bar?.others, []);
+});
+
+test("no bar when only the shown project has open questions and lists", () => {
+  assert.equal(projectBar([q(1, "alpha"), q(2, "alpha")], "alpha", "alpha"), null);
+  assert.equal(projectBar([], "alpha", "alpha"), null);
+});
+
+test("no shown project: the bar starts at the listed one", () => {
+  const bar = projectBar([q(1, "beta"), q(2, "gamma")], null, "beta");
+  assert.equal(bar?.next, "gamma");
+});
+
+test("nothing listed yet: only the projects with open questions", () => {
+  const bar = projectBar([q(1, "beta")], null, null);
+  assert.equal(bar?.current, null);
+  assert.deepEqual(bar?.others, [{ project: "beta", count: 1 }]);
+  assert.equal(projectBar([], null, null), null);
+});
+
+test("a picked project lists while it has open questions", () => {
+  assert.equal(stillViewing([q(1, "beta")], "beta", null), "beta");
+});
+
+test("a picked project with none left lists the shown one again", () => {
+  assert.equal(stillViewing([q(1, "alpha")], "beta", null), null);
+});
+
+test("a picked project stays while its question is open, so its note isn't lost", () => {
+  assert.equal(stillViewing([q(1, "alpha")], "beta", "beta"), "beta");
 });
