@@ -18,7 +18,8 @@ It is a mod, a small plugin that runs inside Herdr.
   does: the question to answer first is marked "Start here" with Claude's reason, an easy
   one is marked "quick", and each shows how long it has been open.
 - Click one to read its context and options. Pick an option, add a note if you like, and
-  send it. Or send just the note to ask Claude for more.
+  send it; the panel then goes back to the list. Or send just the note to ask Claude for
+  more, and watch the reply arrive in the question's thread.
 - A new question shows a notice in Herdr. Click it to see the question.
 - While the panel is hidden, the Tempo button in the tab bar shows how many questions are
   open.
@@ -50,8 +51,7 @@ Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/andreb
 
 ### By hand
 
-1. Make sure `~/.config/herdr-app/mods/tempo` does not exist yet. If an earlier Tempo
-   copied the panel there for you (`tempo install --herdr`), delete that folder first.
+1. If `~/.config/herdr-app/mods/tempo` already exists, delete it first.
 2. Copy the mod into Herdr's folder:
 
    ```sh
@@ -75,6 +75,16 @@ it, delete that folder.
 The panel sits in Herdr's side panel, beside Files and Changes. The Tempo button in the tab
 bar shows and hides it.
 
+Herdr adds the panel to its own layouts by itself. A layout of your own (a file in
+`~/.config/herdr-app/layouts/`) only shows what it lists, so add the panel to its
+`panel-body` stack, beside `files` and `changes`:
+
+```json
+{ "id": "panel-tempo", "type": "block", "content": { "mod": "tempo" } }
+```
+
+Without it, the palette entries below are there but show nothing.
+
 In the note box under a question, Cmd+Enter (Ctrl+Enter on Linux) sends: the answer when an
 option is picked, else the note alone as a request for more context. Enter starts a new
 line.
@@ -88,9 +98,12 @@ Herdr's command palette has two entries under Tempo:
 
 ## Privacy and permissions
 
-- **Programs it runs:** `tempo list --json` every few seconds (less often while the window
-  is hidden), `tempo show --json` for the question you open, and `tempo answer` or
-  `tempo reply` when you send. It finds `tempo` with `command -v tempo`.
+- **Programs it runs:** `tempo list --json` whenever Tempo's database changes, and on a
+  timer as a safety net: once a minute while the database is watched, otherwise every 4
+  seconds (every 30 while the window is hidden). Once per space folder, it also runs
+  `tempo list --json` there to learn that folder's project. It runs `tempo show --json` for
+  the question you open, and `tempo answer` or `tempo reply` when you send. It finds
+  `tempo` with `command -v tempo`.
 - **Files it watches:** Tempo's database folder (`~/.claude/tempo`), so it reads the
   questions again as soon as they change.
 - **Network:** it makes no network requests.
@@ -111,7 +124,8 @@ bin/ci             # run every check, and load the mod in Herdr when herdr-app i
 The unit tests cover the parts that do not need Herdr, which live in modules beside
 `mods/tempo/main.js`: the text the panel shows (`text.js`), which questions are new and how
 they group (`questions.js`), the commands it takes (`commands.js`), how often it reads (`timing.js`),
-which read of the questions counts (`reads.js`) and what Cmd+Enter in the note sends (`note.js`).
+which read of the questions counts (`reads.js`), what Cmd+Enter in the note sends (`note.js`)
+and how an answer is sent and refused (`answer.js`).
 
 ## License
 

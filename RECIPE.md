@@ -72,12 +72,17 @@ while the panel is hidden.
 - **Which questions:** those of the project Tempo finds in the shown space's folder, which
   is the folder of the shown tab's focused terminal (or its first one), else the space's
   folder, else the home folder. A space on another machine has none.
-- **Switching spaces:** the panel checks the shown space every 300ms. On a switch, a list
-  seen before for that folder shows at once, then a fresh read replaces it. A question
-  open for another project closes.
+- **Switching spaces:** the panel checks the shown space every 300ms. After each read, it
+  learns the project of every space's folder in the background (`tempo list --json` there,
+  one folder at a time, once per folder). On a switch to a folder whose project it knows,
+  that project's questions show at once, taken from every project's list; for one it
+  doesn't know yet, "Reading…" shows, never the last space's list. Either way a fresh read
+  starts at once, and a read still running for the last space is dropped. A question open
+  for another project closes.
 - **Reading:** `tempo list --json --all-projects` (in the home folder) and
   `tempo list --json` (in the shown folder) run together, at once when Tempo's database
-  changes, and every 4 seconds otherwise (every 30 seconds while the window is hidden). A
+  changes. A timer reads too, as a safety net: once a minute while the database is
+  watched, otherwise every 4 seconds (every 30 while the window is hidden). A
   read asked for while one runs is done right after it; a read that ends after a newer
   one is dropped.
 - **Clicks:** a row opens its question (`tempo show <n> --json --project <p>`); `←` goes
