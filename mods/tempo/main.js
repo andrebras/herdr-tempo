@@ -1,5 +1,5 @@
 // Tempo in Herdr: the open questions of the shown space's project, beside the terminals,
-// with a chip for each other project that has some, as on Tempo's page.
+// with a bar to step to the other projects' questions, as Tempo's terminal sidebar has.
 // A click shows the question in this panel: its context, its options and its thread. You
 // pick an option (with an optional note) and send it, or ask Claude for more. These are the
 // person's own clicks, sent with `tempo answer` and `tempo reply`, as the page sends them.
@@ -36,7 +36,7 @@ import {
 import { answerArgs, refusal, rewordNotice } from "./answer.js";
 import { parseCommand } from "./commands.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
-import { chips, closes, goals, stillViewing, toasts, unannounced } from "./questions.js";
+import { closes, goals, projectBar, stillViewing, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
 import { entryText, friendly, lineBreaks, localTime, openFor, place, reworded } from "./text.js";
 import {
@@ -123,7 +123,7 @@ export default class Tempo extends View {
   all;
   /** @type {Mine | null} the shown space's list */
   mine;
-  /** @type {string | null} the project a chip picked, listed instead of the shown space's (null: the shown space's) */
+  /** @type {string | null} the project picked in the bar, listed instead of the shown space's (null: the shown space's) */
   viewing;
   /** @type {string | null} why the last read failed */
   error;
@@ -271,7 +271,7 @@ export default class Tempo extends View {
     const cwd = shownFolder();
     if (cwd === this.switched) return;
     this.switched = cwd;
-    // Another tab shows its own project's list, not the one a chip picked before.
+    // Another tab shows its own project's list, not the one picked in the bar before.
     this.viewing = null;
     const last = cwd ? this.known(cwd) : undefined;
     if (cwd && last) {
@@ -400,7 +400,7 @@ export default class Tempo extends View {
     }
   }
 
-  // The questions the list shows: the project a chip picked, else the shown space's.
+  // The questions the list shows: the project picked in the bar, else the shown space's.
   viewed() {
     if (this.viewing) return this.all.filter((q) => q.project === this.viewing);
     return this.mine?.questions ?? [];
@@ -633,17 +633,25 @@ export default class Tempo extends View {
   list(t, cwd) {
     const mine = this.viewed();
     return v_flex()
-      .id("tempo-list")
       .flex_1()
       .min_h(0)
-      .overflow_y_scrollbar()
-      .p(8)
-      .gap(2)
-      .children([
-        ...this.chips(t),
-        ...this.status(t, cwd, mine),
-        ...goals(mine).flatMap(([goal, qs]) => [...(goal ? [heading(t, goal)] : []), ...qs.map((q) => this.row(t, q))]),
-      ]);
+      .children(this.bar(t))
+      .child(
+        v_flex()
+          .id("tempo-list")
+          .flex_1()
+          .min_h(0)
+          .overflow_y_scrollbar()
+          .p(8)
+          .gap(2)
+          .children([
+            ...this.status(t, cwd, mine),
+            ...goals(mine).flatMap(([goal, qs]) => [
+              ...(goal ? [heading(t, goal)] : []),
+              ...qs.map((q) => this.row(t, q)),
+            ]),
+          ]),
+      );
   }
 
   // A line saying why the list is empty, if it is.
@@ -664,50 +672,85 @@ export default class Tempo extends View {
     return [div().px(4).py(6).text_size(size(-1)).text_color(t.muted).child(text)];
   }
 
-  // A chip per project with open questions, as on Tempo's page; a click lists that project.
-  // The shown space's project comes first, so a click on it always leads back.
+  // Which project lists, as the TUI's sidebar shows it: "◂ project · N open ▸", the arrows
+  // stepping to the previous and next project, then one line of the other projects with
+  // open questions, cut at the panel's width, each a click away. Two lines however many
+  // projects wait; above the list, so it stays while the list scrolls.
   /** @param {Theme} t */
-  chips(t) {
+  bar(t) {
     // Even while the shown space reads or has no folder here, so other projects' questions
-    // are always one click away.
+    // are always a click away.
     if (this.error) return [];
     const here = this.mine ? (this.mine.project ?? place(this.mine)) : null;
-    const list = chips(this.all, here);
-    if (list.length === 0) return [];
-    const current = this.viewing ?? here;
+    const bar = projectBar(this.all, here, this.viewing ?? here);
+    if (!bar) return [];
+    /** @param {string} project */
+    const pick = (project) => (/** @type {any} */ _e, /** @type {Context} */ cx) => {
+      this.viewing = project === here ? null : project;
+      cx.notify();
+    };
+    /**
+     * @param {string} id
+     * @param {string} arrow
+     * @param {string} project
+     */
+    const step = (id, arrow, project) =>
+      div()
+        .id(id)
+        .flex_none()
+        .px(4)
+        .rounded(4)
+        .cursor_pointer()
+        .text_color(t.muted)
+        .hover((s) => s.bg(t.hover))
+        .on_click(pick(project))
+        .child(arrow);
     return [
-      h_flex()
-        .flex_wrap()
-        .gap(6)
-        .px(2)
-        .pb(6)
-        .children(
-          list.map(({ project, count }) => {
-            const on = project === current;
-            return h_flex()
-              .id(`chip-${project}`)
-              .gap(5)
-              .px(8)
-              .py(2)
-              .rounded_full()
-              .border_1()
-              .border_color(on ? t.accent : t.border)
-              .bg(on ? t.selected : t.surface)
-              .text_size(size(-1))
-              .text_color(on ? t.foreground : t.muted)
-              .cursor_pointer()
-              .hover((s) => s.bg(t.hover))
-              .on_click((_e, cx) => {
-                this.viewing = project === here ? null : project;
-                cx.notify();
-              })
-              .child(project)
+      v_flex()
+        .flex_none()
+        .px(10)
+        .py(6)
+        .gap(2)
+        .border_b(1)
+        .border_color(t.border)
+        .when(bar.current !== null, (el) =>
+          el.child(
+            h_flex()
+              .gap(4)
+              .items_center()
+              .child(step("tempo-previous", "◂", bar.previous))
               .child(
                 div()
-                  .text_color(on ? t.accent : t.dim)
-                  .child(String(count)),
-              );
-          }),
+                  .min_w(0)
+                  .truncate()
+                  .font_semibold()
+                  .child(bar.current ?? ""),
+              )
+              .child(div().flex_none().text_color(t.muted).child(`· ${bar.count} open`))
+              .child(step("tempo-next", "▸", bar.next)),
+          ),
+        )
+        .when(bar.others.length > 0, (el) =>
+          el.child(
+            h_flex()
+              .overflow_hidden()
+              .gap(10)
+              .px(4)
+              .text_size(size(-1))
+              .text_color(t.dim)
+              .children(
+                bar.others.map(({ project, count }) =>
+                  div()
+                    .id(`project-${project}`)
+                    .flex_none()
+                    .whitespace_nowrap()
+                    .cursor_pointer()
+                    .hover((s) => s.text_color(t.foreground))
+                    .on_click(pick(project))
+                    .child(`${project} ${count}`),
+                ),
+              ),
+          ),
         ),
     ];
   }

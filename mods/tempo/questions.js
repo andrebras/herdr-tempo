@@ -124,7 +124,7 @@ export function closes(open, project, moved) {
   return project ? open !== project : moved;
 }
 
-// The project a chip picked (viewing), kept while it has open questions or while one of its
+// The project picked in the bar (viewing), kept while it has open questions or while one of its
 // questions is open (open), so a note typed there survives that question leaving; null
 // lists the shown space's project again.
 /**
@@ -137,19 +137,34 @@ export function stillViewing(all, viewing, open) {
   return null;
 }
 
-// The chips above the list, as on Tempo's page: one per project with open questions, with
-// its count, in tempo's order. The shown space's project (here) comes first, even with
-// none open, so a click on it always leads back. No chips when every open question is
-// here's: one chip would say nothing the list doesn't.
+// The project bar above the list, as the TUI's sidebar has it, so it stays two lines
+// however many projects wait: the listed project (current) with its open count and arrows
+// to the previous and next project, round the list; then the other projects with open
+// questions. The projects are those with open questions, plus the shown space's (here) and
+// the listed one, by name, as the TUI orders them. No bar while every open question is
+// here's and here lists: it would say nothing the list doesn't. With no listed project (the
+// shown space still reads, or isn't on this computer), only the other projects' line.
 /**
  * @param {Question[]} all every project's open questions
  * @param {string | null | undefined} here the shown space's project, or its folder's name
- * @returns {{ project: string, count: number }[]}
+ * @param {string | null | undefined} current the listed project
+ * @returns {{ current: string | null, count: number, previous: string, next: string,
+ *   others: { project: string, count: number }[] } | null}
  */
-export function chips(all, here) {
-  const counts = groupBy(all, (q) => q.project).map(([project, qs]) => ({ project, count: qs.length }));
-  const others = counts.filter((c) => c.project !== here);
-  if (others.length === 0) return [];
-  const mine = here ? [{ project: here, count: counts.find((c) => c.project === here)?.count ?? 0 }] : [];
-  return [...mine, ...others];
+export function projectBar(all, here, current) {
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const q of all) counts.set(q.project, (counts.get(q.project) ?? 0) + 1);
+  if (counts.size === 0 || (current === here && [...counts.keys()].every((p) => p === here))) return null;
+  const names = [...new Set([...counts.keys(), ...(here ? [here] : []), ...(current ? [current] : [])])].sort((a, b) =>
+    a.toLowerCase().localeCompare(b.toLowerCase()),
+  );
+  const at = current ? names.indexOf(current) : 0;
+  return {
+    current: current ?? null,
+    count: current ? (counts.get(current) ?? 0) : 0,
+    previous: names[(at - 1 + names.length) % names.length],
+    next: names[(at + 1) % names.length],
+    others: names.filter((p) => p !== current && counts.has(p)).map((p) => ({ project: p, count: counts.get(p) ?? 0 })),
+  };
 }

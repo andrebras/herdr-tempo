@@ -1,7 +1,7 @@
 // Tests for questions.js: which questions are new, and how the list groups them.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chips, closes, stillViewing, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
+import { closes, projectBar, stillViewing, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
 import { NEW_TOAST_MS } from "../mods/tempo/timing.js";
 
 const q = (number, project, created_at = "2026-01-31T09:05:00Z") => ({ number, project, created_at });
@@ -113,29 +113,42 @@ test("an empty list in another space closes it", () => {
   assert.equal(closes("alpha", null, true), true);
 });
 
-test("a chip per project with open questions, the shown one first", () => {
-  const all = [q(1, "beta"), q(2, "alpha"), q(3, "beta"), q(4, "gamma")];
-  assert.deepEqual(chips(all, "alpha"), [
-    { project: "alpha", count: 1 },
-    { project: "beta", count: 2 },
-    { project: "gamma", count: 1 },
-  ]);
+test("the bar shows the listed project, its neighbours by name and the others", () => {
+  const all = [q(1, "gamma"), q(2, "alpha"), q(3, "gamma"), q(4, "Beta")];
+  assert.deepEqual(projectBar(all, "alpha", "alpha"), {
+    current: "alpha",
+    count: 1,
+    previous: "gamma",
+    next: "Beta",
+    others: [
+      { project: "Beta", count: 1 },
+      { project: "gamma", count: 2 },
+    ],
+  });
 });
 
-test("the shown project keeps its chip with none open, to lead back", () => {
-  assert.deepEqual(chips([q(1, "beta")], "alpha"), [
-    { project: "alpha", count: 0 },
-    { project: "beta", count: 1 },
-  ]);
+test("the shown project stays in the round with none open, to step back to", () => {
+  const bar = projectBar([q(1, "beta")], "alpha", "beta");
+  assert.equal(bar?.count, 1);
+  assert.equal(bar?.previous, "alpha");
+  assert.deepEqual(bar?.others, []);
 });
 
-test("no chips when only the shown project has open questions", () => {
-  assert.deepEqual(chips([q(1, "alpha"), q(2, "alpha")], "alpha"), []);
-  assert.deepEqual(chips([], "alpha"), []);
+test("no bar when only the shown project has open questions and lists", () => {
+  assert.equal(projectBar([q(1, "alpha"), q(2, "alpha")], "alpha", "alpha"), null);
+  assert.equal(projectBar([], "alpha", "alpha"), null);
 });
 
-test("no shown project: a chip for each project with open questions", () => {
-  assert.deepEqual(chips([q(1, "beta")], null), [{ project: "beta", count: 1 }]);
+test("no shown project: the bar starts at the listed one", () => {
+  const bar = projectBar([q(1, "beta"), q(2, "gamma")], null, "beta");
+  assert.equal(bar?.next, "gamma");
+});
+
+test("nothing listed yet: only the projects with open questions", () => {
+  const bar = projectBar([q(1, "beta")], null, null);
+  assert.equal(bar?.current, null);
+  assert.deepEqual(bar?.others, [{ project: "beta", count: 1 }]);
+  assert.equal(projectBar([], null, null), null);
 });
 
 test("a picked project lists while it has open questions", () => {
