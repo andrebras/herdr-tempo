@@ -15,9 +15,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   thread. Pick an option, add a note if you like, and send the answer; or send only the
   note to ask Claude for more context.
 - After an answer, the panel goes back to the list of open questions.
+- Chips above the list, as on Tempo's page: one per project with open questions, with its
+  count. A click lists that project's questions, so another project's questions are never
+  hidden behind its tab.
 - A notice in Herdr when a new question arrives. Clicking it shows the panel, or the
-  question when the panel already shows.
-- While the panel is hidden, the Tempo button shows how many questions are open.
+  question when the panel already shows, whatever its project.
+- While the panel is hidden, the Tempo button shows how many questions are open in every
+  project.
 - The questions are read again as soon as Tempo's database changes, and every few seconds
   as a fallback (less often while the window is hidden).
 - Two command palette entries under Tempo: "Show or hide Tempo" and "Show the open

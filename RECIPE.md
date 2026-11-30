@@ -5,8 +5,8 @@ A panel in Herdr's side panel, beside Files and Changes, that lists the open que
 keeps the questions Claude asks while it works. A click opens a question in the panel: its
 context, its options with the recommended one marked, a note box, and its thread. The
 person picks an option and sends the answer, or sends only a note to ask for more. A notice
-says when a new question arrives, and the Tempo button in the tab bar shows the open count
-while the panel is hidden.
+says when a new question arrives, chips above the list lead to other projects' questions,
+and the Tempo button in the tab bar shows the open count while the panel is hidden.
 
 ![Tempo](preview.png)
 
@@ -19,9 +19,16 @@ while the panel is hidden.
   `foreground` text, clipped at its edges.
 - **Header:** 42px high, 14px side padding, 8px gaps, a 1px `border` line under it. Left to
   right: a back arrow `←` (20px wide, `muted`) only while a question is open; "Tempo"
-  (semibold); then, right-aligned in `dim` at `size(-1)`, the project's name, or `Q<n>`
-  while a question is open.
+  (semibold); then, right-aligned in `dim` at `size(-1)`, the listed project's name, or
+  `Q<n>` while a question is open.
 - **List:** scrolls; 8px padding, 2px between rows.
+  - **Chips:** at the top, as on Tempo's page, one per project with open questions:
+    the name, then its count. The shown space's project comes first, even with none
+    open; the others follow in Tempo's order. They wrap, 6px apart, 6px above the rows.
+    Each is a pill (8x2px padding) at `size(-1)`: the listed one has an `accent` border,
+    `selected` fill and its count in `accent`; the others a `border` border, `surface`
+    fill, `muted` text and a `dim` count. `hover` fill on hover. No chips when only the
+    shown project has open questions.
   - **Goal headings:** the goal's name, `size(-1)`, `dim`, 6px above, cut when too long.
     Questions without a goal come last, under "Other" when any question has a goal, and
     with no heading when none has, as on Tempo's page.
@@ -78,7 +85,10 @@ while the panel is hidden.
   that project's questions show at once, taken from every project's list; for one it
   doesn't know yet, "Reading…" shows, never the last space's list. Either way a fresh read
   starts at once, and a read still running for the last space is dropped. A question open
-  for another project closes.
+  for another project closes, and the list goes back to the shown space's project.
+- **Chips:** a click lists that project's questions, until another chip, a switch of
+  space, or that project has no open question left; then the shown space's project lists
+  again. The chip of the shown space's project leads back to it.
 - **Reading:** `tempo list --json --all-projects` (in the home folder) and
   `tempo list --json` (in the shown folder) run together, at once when Tempo's database
   changes. A timer reads too, as a safety net: once a minute while the database is
@@ -109,10 +119,11 @@ while the panel is hidden.
   nothing, and `←` goes back. If it is reopened meanwhile, it can be answered again.
 - **New questions:** each read compares the newest `created_at` with the one last
   announced. Up to three new ones get a notice, "Tempo: Q<n> in <project>" with the title,
-  for 8 seconds. For the shown project, a click opens the question when the panel shows,
-  or shows the panel when it is hidden. The first read only sets the mark.
-- **Count:** the shown project's open count is shared as `tempo.badge`; Herdr shows it on
-  the Tempo button while the panel is hidden.
+  for 8 seconds. Whatever its project, a click opens the question when the panel shows
+  (and lists its project once it closes), or shows the panel when it is hidden. The first
+  read only sets the mark.
+- **Count:** every project's open count is shared as `tempo.badge`; Herdr shows it on the
+  Tempo button while the panel is hidden, so no project's question goes unseen.
 - **Agent status:** the panel shows none of its own. A question where Claude owes a reply
   has its label in `working`.
 - **Palette:** "Show or hide Tempo" toggles the panel. "Show the open questions" only shows
@@ -183,6 +194,9 @@ while the panel is hidden.
   shows.
 - `tempo add` in another terminal shows a notice within a few seconds, and the list gains
   the question.
+- With open questions in another project too, a chip names it with its count; clicking it
+  lists that project's questions, and the shown project's chip leads back. A notice for
+  another project's question opens it.
 - With the panel hidden, the Tempo button shows the open count, and it changes when a
   question is answered.
 - With `tempo` missing from `PATH` and `~/.local/bin`, the panel says "The tempo command

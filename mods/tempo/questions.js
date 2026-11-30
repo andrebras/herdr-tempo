@@ -43,16 +43,16 @@ export function unannounced(all, mark) {
   return { fresh, keys };
 }
 
-// The toasts for the new questions, as notify() takes them. Every project's new questions
-// are announced, but only the shown project's (project) open in the panel when clicked:
-// the panel shows that project alone. A command reaches the panel only while it shows
-// (shown), so a hidden one is shown instead (reveal, Herdr's command that shows it).
+// The toasts for the new questions, as notify() takes them, one per project's new
+// question; a click opens it in the panel, whichever project it is in. A command reaches the
+// panel only while it shows (shown), so a hidden one is shown instead (reveal, Herdr's
+// command that shows it).
 /**
  * @param {Question[]} fresh
- * @param {{ project: string | null | undefined, shown: boolean, reveal: Action }} where
+ * @param {{ shown: boolean, reveal: Action }} where
  * @returns {Toast[]}
  */
-export function toasts(fresh, { project, shown, reveal }) {
+export function toasts(fresh, { shown, reveal }) {
   /** @type {Toast[]} */
   const list = fresh.slice(-TOASTS).map((q) => {
     /** @type {Action} */
@@ -62,14 +62,14 @@ export function toasts(fresh, { project, shown, reveal }) {
       body: q.title,
       level: "info",
       timeout: NEW_TOAST_MS,
-      ...(q.project === project ? { action } : {}),
+      action,
     };
   });
   const more = fresh.length - TOASTS;
   if (more > 0) {
     list.push({
       title: `Tempo: and ${more} more new question${more === 1 ? "" : "s"}`,
-      body: "The Tempo panel lists the shown project's questions.",
+      body: "The Tempo panel lists them by project.",
       level: "info",
       timeout: NEW_TOAST_MS,
       ...(shown ? {} : { action: reveal }),
@@ -122,4 +122,21 @@ function groupBy(items, key) {
  */
 export function closes(open, project, moved) {
   return project ? open !== project : moved;
+}
+
+// The chips above the list, as on Tempo's page: one per project with open questions, with
+// its count, in tempo's order. The shown space's project (here) comes first, even with
+// none open, so a click on it always leads back. No chips when every open question is
+// here's: one chip would say nothing the list doesn't.
+/**
+ * @param {Question[]} all every project's open questions
+ * @param {string | null | undefined} here the shown space's project, or its folder's name
+ * @returns {{ project: string, count: number }[]}
+ */
+export function chips(all, here) {
+  const counts = groupBy(all, (q) => q.project).map(([project, qs]) => ({ project, count: qs.length }));
+  const others = counts.filter((c) => c.project !== here);
+  if (others.length === 0) return [];
+  const mine = here ? [{ project: here, count: counts.find((c) => c.project === here)?.count ?? 0 }] : [];
+  return [...mine, ...others];
 }
