@@ -1,7 +1,7 @@
 # Tempo for Herdr
 
 [![CI](https://github.com/andrebras/herdr-tempo/actions/workflows/ci.yml/badge.svg)](https://github.com/andrebras/herdr-tempo/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
 A panel for the [Herdr](https://herdr.dev) desktop app that lists the open questions of
 [Tempo](https://github.com/andrebras/tempo) for the project in front of you. Tempo keeps the
@@ -134,4 +134,4 @@ and how an answer is sent and refused (`answer.js`).
 
 ## License
 
-[MIT](LICENSE)
+[Apache License 2.0](LICENSE)
