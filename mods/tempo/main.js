@@ -128,8 +128,10 @@ export default class Tempo extends View {
   reads;
   /** @type {string | null | undefined} the space switchSpace last read */
   switched;
-  /** @type {Map<string, Question[]>} each folder's last list, shown at once when you switch back */
-  seen;
+  /** @type {Map<string, string | null>} each folder's project, from its last read (null: it had no open question), so a switch shows that project at once */
+  projects;
+  /** @type {boolean} a background read of other spaces' folders runs */
+  warming;
   /** @type {number} when the last read started */
   last;
   /** @type {boolean} the watch on Tempo's database is alive */
@@ -160,7 +162,8 @@ export default class Tempo extends View {
     this.error = null;
     this.reads = new Reads();
     this.switched = undefined;
-    this.seen = new Map();
+    this.projects = new Map();
+    this.warming = false;
     this.last = 0;
     this.watching = false;
     this.watched = 0;
@@ -254,25 +257,29 @@ export default class Tempo extends View {
     }
   }
 
-  // Another space shows: its last list and count at once (if seen before), then a fresh
+  // Another space shows: its list and count at once (if its project is known), then a fresh
   // read. A task render starts calls this, and so does a timer, since a hidden panel never
   // draws.
-  // Once per switch: a read that fails leaves this.mine on the old space, and must not
-  // make every tick read again.
+  // Once per switch: a read that fails leaves the panel without a list, and must not make
+  // every tick read again.
   /** @param {AsyncContext} cx */
   switchSpace(cx) {
     const cwd = shownFolder();
     if (cwd === this.switched) return;
     this.switched = cwd;
-    const last = cwd ? this.seen.get(cwd) : undefined;
+    const last = cwd ? this.known(cwd) : undefined;
     if (cwd && last) {
       this.mine = { cwd, questions: last, project: last[0]?.project ?? null };
       showCount(last.length);
+    } else {
+      // Never seen: "Reading…" until the read ends, never the last space's questions.
+      this.mine = null;
     }
     // The panel shows the shown space's project alone: a question of another one closes.
     if (this.open && this.open.project !== (last?.[0]?.project ?? null)) this.open = null;
     cx.notify();
-    cx.spawn((cx) => this.refresh(cx));
+    // At once, dropping a read still running for the last space instead of waiting for it.
+    cx.spawn((cx) => this.refresh(cx, true));
   }
 
   // A read asked for while one runs is done right after it, so no change is missed.
@@ -293,7 +300,7 @@ export default class Tempo extends View {
         cwd ? tempo(this.tempo, ["list", "--json"], cwd) : null,
       ]);
       if (!this.reads.current(read)) return;
-      if (cwd) this.seen.set(cwd, mine);
+      if (cwd) this.projects.set(cwd, mine[0]?.project ?? null);
       const moved = JSON.stringify(all) !== JSON.stringify(this.all);
       if (timed && moved && this.watching) this.missed = true;
       // With no space (cwd null) this.mine is null: ?? null keeps null and undefined from
@@ -324,6 +331,34 @@ export default class Tempo extends View {
     // Asked again, or the space changed, while this ran: read now, not at the next tick.
     if (this.reads.again() || shownFolder() !== cwd) {
       cx.spawn((cx) => this.refresh(cx));
+    } else if (!this.warming) {
+      cx.spawn((cx) => this.warm(cx));
+    }
+  }
+
+  // The shown project's questions, from every project's list, once a read named the
+  // folder's project; undefined while it is unknown.
+  /** @param {string} cwd */
+  known(cwd) {
+    if (!this.projects.has(cwd)) return undefined;
+    const project = this.projects.get(cwd);
+    return project ? this.all.filter((q) => q.project === project) : [];
+  }
+
+  // Learn the project of every space's folder in the background, one at a time, so the
+  // first switch to a space shows its questions at once instead of "Reading…". Once per
+  // folder: a project rarely changes, and the read after each switch corrects it.
+  /** @param {AsyncContext} _cx */
+  async warm(_cx) {
+    this.warming = true;
+    try {
+      for (const cwd of spaceFolders()) {
+        if (this.projects.has(cwd) || !this.tempo) continue;
+        const mine = await tempo(this.tempo, ["list", "--json"], cwd).catch(() => null);
+        if (mine && !this.projects.has(cwd)) this.projects.set(cwd, mine[0]?.project ?? null);
+      }
+    } finally {
+      this.warming = false;
     }
   }
 
@@ -869,9 +904,19 @@ function find(node, id) {
 // The folder of the shown tab's focused terminal pane, or of its first one; null for a
 // space on another machine.
 function shownFolder() {
-  const space = spaces().find((s) => s.active);
+  return folderOf(spaces().find((s) => s.active));
+}
+
+// Each space's folder on this computer, as shownFolder would give it once shown.
+function spaceFolders() {
+  const folders = spaces().map(folderOf);
+  return [...new Set(folders.filter((f) => f !== null))];
+}
+
+/** @param {any} space */
+function folderOf(space) {
   if (!space || space.machine) return null;
-  const tab = space.tabs.find((tab) => tab.active);
+  const tab = space.tabs.find((/** @type {any} */ tab) => tab.active);
   const shown = panes().filter((p) => p.tab === tab?.id && p.cwd);
   const pane = shown.find((p) => p.focused) ?? shown[0];
   return pane?.cwd ?? (space.folder || home());
