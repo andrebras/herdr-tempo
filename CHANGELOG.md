@@ -41,6 +41,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unit tests for how question text becomes Markdown, and CI (continuous integration) that
   runs the lint and the tests on every pull request.
 
+### Changed
+
+- The license is now the Apache License 2.0 instead of MIT, as in the other Herdr mods. It
+  adds an explicit patent grant.
+
 ### Fixed
 
 - An answer no longer lands on the wrong option when Claude rewords the question while you
