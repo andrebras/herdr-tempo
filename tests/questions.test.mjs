@@ -1,7 +1,7 @@
 // Tests for questions.js: which questions are new, and how the list groups them.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { chips, closes, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
+import { chips, closes, stillViewing, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
 import { NEW_TOAST_MS } from "../mods/tempo/timing.js";
 
 const q = (number, project, created_at = "2026-01-31T09:05:00Z") => ({ number, project, created_at });
@@ -136,4 +136,16 @@ test("no chips when only the shown project has open questions", () => {
 
 test("no shown project: a chip for each project with open questions", () => {
   assert.deepEqual(chips([q(1, "beta")], null), [{ project: "beta", count: 1 }]);
+});
+
+test("a picked project lists while it has open questions", () => {
+  assert.equal(stillViewing([q(1, "beta")], "beta", null), "beta");
+});
+
+test("a picked project with none left lists the shown one again", () => {
+  assert.equal(stillViewing([q(1, "alpha")], "beta", null), null);
+});
+
+test("a picked project stays while its question is open, so its note isn't lost", () => {
+  assert.equal(stillViewing([q(1, "alpha")], "beta", "beta"), "beta");
 });

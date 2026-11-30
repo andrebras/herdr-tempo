@@ -36,7 +36,7 @@ import {
 import { answerArgs, refusal, rewordNotice } from "./answer.js";
 import { parseCommand } from "./commands.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
-import { chips, closes, goals, toasts, unannounced } from "./questions.js";
+import { chips, closes, goals, stillViewing, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
 import { entryText, friendly, lineBreaks, localTime, openFor, place, reworded } from "./text.js";
 import {
@@ -318,8 +318,7 @@ export default class Tempo extends View {
       // the toast's click needs it.
       this.announce(all);
       showCount(all.length);
-      // The project a chip picked has no open question left: back to the shown space's.
-      if (this.viewing && !all.some((/** @type {Question} */ q) => q.project === this.viewing)) this.viewing = null;
+      this.viewing = stillViewing(all, this.viewing, this.open?.project);
       if (this.open && closes(this.open.project, this.viewing ?? this.mine?.project, elsewhere)) this.open = null;
       this.error = null;
       if (this.open) await this.follow(cx);
@@ -608,6 +607,7 @@ export default class Tempo extends View {
             .text_color(t.muted)
             .on_click((_e, cx) => {
               this.open = null;
+              this.viewing = stillViewing(this.all, this.viewing, null);
               cx.notify();
             })
             .child("←"),
@@ -657,7 +657,8 @@ export default class Tempo extends View {
     if (checking()) text = "";
     else if (this.missing) text = MISSING;
     else if (this.error) text = this.error;
-    else if (!this.tempo || !this.mine) text = cwd ? "Reading…" : "This space isn't on this computer.";
+    else if (!this.tempo || (!this.mine && !this.viewing))
+      text = cwd ? "Reading…" : "This space isn't on this computer.";
     else if (mine.length === 0) text = this.viewing ? "No open questions left." : "No open questions here.";
     if (text === null) return [];
     return [div().px(4).py(6).text_size(size(-1)).text_color(t.muted).child(text)];
@@ -667,8 +668,10 @@ export default class Tempo extends View {
   // The shown space's project comes first, so a click on it always leads back.
   /** @param {Theme} t */
   chips(t) {
-    if (!this.mine || this.error) return [];
-    const here = this.mine.project ?? place(this.mine);
+    // Even while the shown space reads or has no folder here, so other projects' questions
+    // are always one click away.
+    if (this.error) return [];
+    const here = this.mine ? (this.mine.project ?? place(this.mine)) : null;
     const list = chips(this.all, here);
     if (list.length === 0) return [];
     const current = this.viewing ?? here;

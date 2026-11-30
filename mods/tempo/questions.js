@@ -124,6 +124,19 @@ export function closes(open, project, moved) {
   return project ? open !== project : moved;
 }
 
+// The project a chip picked (viewing), kept while it has open questions or while one of its
+// questions is open (open), so a note typed there survives that question leaving; null
+// lists the shown space's project again.
+/**
+ * @param {Question[]} all every project's open questions
+ * @param {string | null} viewing
+ * @param {string | null | undefined} open the open question's project
+ */
+export function stillViewing(all, viewing, open) {
+  if (!viewing || open === viewing || all.some((q) => q.project === viewing)) return viewing;
+  return null;
+}
+
 // The chips above the list, as on Tempo's page: one per project with open questions, with
 // its count, in tempo's order. The shown space's project (here) comes first, even with
 // none open, so a click on it always leads back. No chips when every open question is
