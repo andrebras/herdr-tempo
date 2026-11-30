@@ -497,11 +497,9 @@ export default class Tempo extends View {
         level: "success",
         timeout: BRIEF_TOAST_MS,
       });
-      // On to the project's next open question, as the page does; the list when none is left.
+      // Back to the list of open questions, so the person picks what to answer next.
       this.open = null;
       await this.refresh(cx, true);
-      const next = this.mine?.questions.find((q) => q.project === project && q.number !== number);
-      if (next) await this.show(next.project, next.number, cx);
     }
     cx.notify();
   }
