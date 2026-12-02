@@ -52,6 +52,7 @@ import {
 
 /** @typedef {import("gpui-kit").AsyncContext} AsyncContext */
 /** @typedef {import("gpui-kit").Context} Context */
+/** @typedef {import("herdr").FolderWatch} FolderWatch */
 /** @typedef {Record<string, import("gpui-kit").Color>} Theme the theme's colours, by name, each "#rrggbb" */
 /** @typedef {import("./questions.js").Question} Question */
 /** @typedef {{ cwd: string, project: string | null, questions: Question[] }} Mine the shown space's list */
@@ -139,6 +140,8 @@ export default class Tempo extends View {
   last;
   /** @type {boolean} the watch on Tempo's database is alive */
   watching;
+  /** @type {FolderWatch | null} the pending wait of that watch, to restart it */
+  waiting;
   /** @type {number} when it last started */
   watched;
   /** @type {boolean} a timed read found a change the watch didn't report */
@@ -170,6 +173,7 @@ export default class Tempo extends View {
     this.warming = false;
     this.last = 0;
     this.watching = false;
+    this.waiting = null;
     this.watched = 0;
     this.missed = false;
     this.open = null;
@@ -188,6 +192,9 @@ export default class Tempo extends View {
     });
     cx.timer.every(SHOWN_MS, (cx) => {
       if (this.missing && Date.now() - this.looked >= FIND_MS) cx.spawn((cx) => this.find(cx));
+      // A watch Herdr dropped never reports again, so each one is started afresh after a
+      // while: cancelling ends it, and the next tick starts the new one.
+      if (this.watching && Date.now() - this.watched >= REWATCH_MS) this.waiting?.cancel();
       if (this.tempo && !this.watching && Date.now() - this.watched >= REWATCH_MS) {
         cx.spawn((cx) => this.watch(cx));
       }
@@ -249,8 +256,9 @@ export default class Tempo extends View {
     const folder = await databaseFolder();
     try {
       while (folder) {
-        const paths = await watchFolder(folder);
-        // No paths: the watch was cancelled, as when this copy closes.
+        this.waiting = watchFolder(folder);
+        const paths = await this.waiting;
+        // No paths: the watch was cancelled, as when this copy closes or it is restarted.
         if (paths.length === 0) break;
         if (paths.some((p) => p === folder || DATABASE.test(p))) cx.spawn((cx) => this.refresh(cx));
       }
@@ -258,6 +266,7 @@ export default class Tempo extends View {
       // The watch couldn't start or stopped; the timer tries again.
     } finally {
       this.watching = false;
+      this.waiting = null;
     }
   }
 

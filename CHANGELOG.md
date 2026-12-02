@@ -48,6 +48,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 
+- A new or answered question shows in the panel within seconds again. Herdr can drop the
+  panel's watch on Tempo's database without saying so, and the panel then waited up to a
+  minute for its next read. The watch now starts afresh every minute, and while the window
+  shows the panel also reads every 8 seconds.
 - An answer no longer lands on the wrong option when Claude rewords the question while you
   answer it. The panel sends the version it showed (`tempo answer --version`, Tempo after
   0.13.4), and when the question was reworded it shows the new wording, clears your pick

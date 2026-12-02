@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readEvery } from "../mods/tempo/timing.js";
 
-test("timed reads are rare while the watch reports every change", () => {
-  assert.equal(readEvery(true, true), 60000);
-  assert.equal(readEvery(true, false), 60000);
+test("timed reads are fewer while the watch reports every change", () => {
+  assert.equal(readEvery(true, true), 8000);
+  assert.equal(readEvery(true, false), 30000);
 });
 
 test("without a working watch, reads are often while the window shows", () => {
