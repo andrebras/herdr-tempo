@@ -1,7 +1,7 @@
 // Tests for questions.js: which questions are new, and how the list groups them.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { closes, projectBar, stillViewing, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
+import { closes, news, projectBar, stillViewing, goals, TOASTS, toasts, unannounced } from "../mods/tempo/questions.js";
 import { NEW_TOAST_MS } from "../mods/tempo/timing.js";
 
 const q = (number, project, created_at = "2026-01-31T09:05:00Z") => ({ number, project, created_at });
@@ -121,8 +121,8 @@ test("the bar shows the listed project, its neighbours by name and the others", 
     previous: "gamma",
     next: "Beta",
     others: [
-      { project: "Beta", count: 1 },
-      { project: "gamma", count: 2 },
+      { project: "Beta", count: 1, fresh: false },
+      { project: "gamma", count: 2, fresh: false },
     ],
   });
 });
@@ -147,7 +147,7 @@ test("no shown project: the bar starts at the listed one", () => {
 test("nothing listed yet: only the projects with open questions", () => {
   const bar = projectBar([q(1, "beta")], null, null);
   assert.equal(bar?.current, null);
-  assert.deepEqual(bar?.others, [{ project: "beta", count: 1 }]);
+  assert.deepEqual(bar?.others, [{ project: "beta", count: 1, fresh: false }]);
   assert.equal(projectBar([], null, null), null);
 });
 
@@ -161,4 +161,53 @@ test("a picked project with none left lists the shown one again", () => {
 
 test("a picked project stays while its question is open, so its note isn't lost", () => {
   assert.equal(stillViewing([q(1, "alpha")], "beta", "beta"), "beta");
+});
+
+const at = (number, project, activity, extra = {}) => ({ ...q(number, project), activity, ...extra });
+const T1 = "2026-01-31T09:05:00Z";
+const T2 = "2026-01-31T10:00:00Z";
+
+test("the first read, or a mark from an older panel, puts a dot on nothing", () => {
+  const all = [at(1, "alpha", T1), at(2, "beta", T1)];
+  for (const mark of [null, undefined, ["1:alpha"], "x"]) {
+    const { fresh, projects, mark: next } = news(all, mark, null);
+    assert.equal(fresh.size, 0);
+    assert.equal(projects.size, 0);
+    assert.deepEqual(next, { "1:alpha": T1, "2:beta": T1 });
+  }
+});
+
+test("a question new since the last read, or changed since it was opened, gets the dot", () => {
+  const all = [at(1, "alpha", T2), at(2, "alpha", T1), at(3, "beta", T1)];
+  const { fresh, projects, mark } = news(all, { "1:alpha": T1, "2:alpha": T1 }, null);
+  assert.deepEqual([...fresh], ["1:alpha", "3:beta"]);
+  assert.deepEqual([...projects], ["alpha", "beta"]);
+  // Not opened yet: the mark keeps what it had, so the dots stay.
+  assert.deepEqual(mark, { "1:alpha": T1, "2:alpha": T1 });
+});
+
+test("opening a question clears its dot and keeps it clear while it is open", () => {
+  const all = [at(1, "alpha", T2)];
+  const { fresh, mark } = news(all, { "1:alpha": T1 }, { project: "alpha", number: 1 });
+  assert.equal(fresh.size, 0);
+  assert.deepEqual(mark, { "1:alpha": T2 });
+  assert.equal(news(all, mark, null).fresh.size, 0);
+});
+
+test("a question waiting on Claude, or without activity, gets no dot", () => {
+  const all = [at(1, "alpha", T2, { waiting: true }), q(2, "alpha")];
+  assert.equal(news(all, {}, null).fresh.size, 0);
+});
+
+test("the mark keeps only open questions", () => {
+  const { mark } = news([at(1, "alpha", T1)], { "1:alpha": T1, "9:gone": T1 }, null);
+  assert.deepEqual(mark, { "1:alpha": T1 });
+});
+
+test("the bar marks the other projects with something new", () => {
+  const bar = projectBar([q(1, "alpha"), q(2, "beta"), q(3, "gamma")], "alpha", "alpha", new Set(["beta"]));
+  assert.deepEqual(bar?.others, [
+    { project: "beta", count: 1, fresh: true },
+    { project: "gamma", count: 1, fresh: false },
+  ]);
 });

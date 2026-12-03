@@ -5,9 +5,10 @@
  * An open question, as `tempo list --json` gives it: the fields the panel reads.
  * start_here: why to answer it first in its goal (as "unlocks Q5"), or null. quick: easy to
  * answer (a recommended option, at most three options, never reworded), as Tempo works it out.
+ * activity: when Claude last asked, reworded or added to it (missing from an older Tempo).
  * @typedef {{ number: number, project: string, label: string, title: string, goal?: string | null,
  *   start_here?: string | null, quick?: boolean, waiting?: boolean | null, created_at: string,
- *   updated_at?: string }} Question
+ *   updated_at?: string, activity?: string }} Question
  */
 
 /**
@@ -41,6 +42,40 @@ export function unannounced(all, mark) {
     .filter((q) => !known.has(key(q)))
     .sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
   return { fresh, keys };
+}
+
+// Which questions get the dot for something new, as on Tempo's page: Claude asked,
+// reworded or added to it since the person last opened it here. mark keeps, per question
+// ("number:project"), its activity when last opened; the open question (open) counts as
+// opened on every read. A mark that isn't an object (the first read, or a panel from before
+// the dot) takes every question as opened, so only what changes later gets a dot. A question
+// waiting on Claude shows that instead, as on the page. The mark keeps only open questions,
+// so it never grows past them.
+/**
+ * @param {Question[]} all every project's open questions
+ * @param {unknown} mark
+ * @param {{ project: string, number: number } | null | undefined} open the question shown in full
+ * @returns {{ fresh: Set<string>, projects: Set<string>, mark: Record<string, string> }}
+ */
+export function news(all, mark, open) {
+  const first = !mark || typeof mark !== "object" || Array.isArray(mark);
+  const before = /** @type {Record<string, unknown>} */ (first ? {} : mark);
+  /** @type {Record<string, string>} */
+  const next = {};
+  const fresh = new Set();
+  const projects = new Set();
+  for (const q of all) {
+    const key = `${q.number}:${q.project}`;
+    if (!q.activity) continue;
+    const now = first || (open?.project === q.project && open.number === q.number);
+    const at = now ? q.activity : before[key];
+    if (typeof at === "string") next[key] = at;
+    if (!q.waiting && !(typeof at === "string" && at >= q.activity)) {
+      fresh.add(key);
+      projects.add(q.project);
+    }
+  }
+  return { fresh, projects, mark: next };
 }
 
 // The toasts for the new questions, as notify() takes them, one per project's new
@@ -148,10 +183,11 @@ export function stillViewing(all, viewing, open) {
  * @param {Question[]} all every project's open questions
  * @param {string | null | undefined} here the shown space's project, or its folder's name
  * @param {string | null | undefined} current the listed project
+ * @param {Set<string>} [fresh] the projects with a question that has something new: a dot
  * @returns {{ current: string | null, count: number, previous: string, next: string,
- *   others: { project: string, count: number }[] } | null}
+ *   others: { project: string, count: number, fresh: boolean }[] } | null}
  */
-export function projectBar(all, here, current) {
+export function projectBar(all, here, current, fresh = new Set()) {
   /** @type {Map<string, number>} */
   const counts = new Map();
   for (const q of all) counts.set(q.project, (counts.get(q.project) ?? 0) + 1);
@@ -165,6 +201,8 @@ export function projectBar(all, here, current) {
     count: current ? (counts.get(current) ?? 0) : 0,
     previous: names[(at - 1 + names.length) % names.length],
     next: names[(at + 1) % names.length],
-    others: names.filter((p) => p !== current && counts.has(p)).map((p) => ({ project: p, count: counts.get(p) ?? 0 })),
+    others: names
+      .filter((p) => p !== current && counts.has(p))
+      .map((p) => ({ project: p, count: counts.get(p) ?? 0, fresh: fresh.has(p) })),
   };
 }

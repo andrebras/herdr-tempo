@@ -28,7 +28,8 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
     open` in `muted`, `▸`. The arrows are `muted`, with a `hover` fill.
   - **Second line:** the other projects with open questions, as `name N`, `size(-1)`,
     `dim`, 10px apart, never wrapped: what doesn't fit is cut at the panel's edge. Each
-    turns `foreground` on hover.
+    turns `foreground` on hover. A project with a question that has something new gets
+    the new dot after its count.
   - The projects, in name order ignoring case, are those with open questions plus the
     shown space's project and the listed one. No bar while only the shown project has
     open questions and it lists. While the shown space reads or isn't on this computer,
@@ -39,8 +40,13 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
     with no heading when none has, as on Tempo's page.
   - **Rows:** 6x5px padding, radius 6, `hover` fill on hover. The label (`Q12`, at least
     34px, never wrapped) in `accent`, or `working` while Claude owes a reply to a
-    follow-up; then, 2px apart, the title, wrapped; the start-here line, if any; and the
-    facts line.
+    follow-up, with the new dot 5px after it when the question has something new; then,
+    2px apart, the title, wrapped; the start-here line, if any; and the facts line.
+  - **New dot:** a 7px circle in `done`. A question has something new, as on Tempo's
+    page, when Claude asked, reworded or added to it (its `activity` in `tempo list
+    --json`) since it was last opened in the panel. None while Claude owes a reply, and
+    none on the first read: only what changes later gets one. Opening the question clears
+    it.
   - **Badges:** 7px side padding, fully rounded, semibold, `size(-2)`.
   - **Start-here line**, on the question with `start_here`: a "Start here" badge
     (`accent` fill, `accent_foreground` text), then the reason as Tempo has it ("unlocks
@@ -158,8 +164,9 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   15-second limit on the reads; `/bin/test -e` to find the database.
 - **Watched:** `~/.claude/tempo`, or `~/.claude/open-questions` (its name before a rename),
   whichever holds `questions.db`.
-- **Shared values:** `tempo.announced` (the newest `created_at` announced) and
-  `tempo.badge` (the count).
+- **Shared values:** `tempo.announced` (the newest `created_at` announced),
+  `tempo.badge` (the count) and `tempo.opened` (each open question's `activity` when it was
+  last opened, for the new dot).
 - **Tests:** `tests/` runs with `node --test`, without Herdr.
 
 ## Watch out

@@ -19,6 +19,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   step between projects, and a line naming the other projects with open questions, each a
   click away. Another project's questions are no longer hidden behind its tab, and the bar
   stays two lines however many projects wait.
+- A dot, as on Tempo's page, on each question Claude asked, reworded or added to since
+  you last opened it, and on the projects in the bar that have one.
 - A notice in Herdr when a new question arrives. Clicking it shows the panel, or the
   question when the panel already shows, whatever its project.
 - While the panel is hidden, the Tempo button shows how many questions are open in every
