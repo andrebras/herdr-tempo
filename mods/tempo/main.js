@@ -36,7 +36,7 @@ import {
 import { answerArgs, refusal, rewordNotice } from "./answer.js";
 import { parseCommand } from "./commands.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
-import { closes, goals, projectBar, stillViewing, toasts, unannounced } from "./questions.js";
+import { closes, goals, news, projectBar, stillViewing, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
 import { entryText, friendly, lineBreaks, localTime, openFor, place, reworded } from "./text.js";
 import {
@@ -84,6 +84,9 @@ const ANNOUNCED = "tempo.announced";
 // Every project's open-question count: Herdr shows it on the Tempo button while the panel
 // is hidden, so a question of another project is never missed.
 const BADGE = "tempo.badge";
+// When each open question was last opened in the panel (its activity then), so a question
+// Claude changed since gets a dot, as on Tempo's page; kept across restarts.
+const OPENED = "tempo.opened";
 // Text sizes follow the terminal font size (Settings → Look → Terminal font), the one
 // size Herdr lets you change: a question's text is that size (size(1)), the list and the
 // thread one step smaller (size(0)), labels two, the title one larger.
@@ -154,6 +157,10 @@ export default class Tempo extends View {
   note;
   /** @type {number} the minute of the last timed redraw, so the ages ("open 3 hours") move on */
   minute;
+  /** @type {Set<string>} the questions ("number:project") with something new: a dot */
+  fresh;
+  /** @type {Set<string>} the projects with such a question: a dot in the project bar */
+  freshProjects;
 
   /**
    * @param {unknown} _props
@@ -179,6 +186,8 @@ export default class Tempo extends View {
     this.open = null;
     this.sending = false;
     this.minute = 0;
+    this.fresh = new Set();
+    this.freshProjects = new Set();
     // One note for both buttons, as on Tempo's page: it goes with the answer, or alone
     // as a request for more context.
     this.note = TextareaState.new({ placeholder: "A note, or what you need to know" });
@@ -326,6 +335,7 @@ export default class Tempo extends View {
       // After this.mine: a project's first question is what names the shown project, and
       // the toast's click needs it.
       this.announce(all);
+      this.spot(all);
       showCount(all.length);
       this.viewing = stillViewing(all, this.viewing, this.open?.project);
       if (this.open && closes(this.open.project, this.viewing ?? this.mine?.project, elsewhere)) this.open = null;
@@ -434,6 +444,15 @@ export default class Tempo extends View {
     if (!Array.isArray(mark) || mark.join("\n") !== keys.join("\n")) setShared(ANNOUNCED, keys);
   }
 
+  // Which questions get the dot, and the mark of what was opened, kept for the next read.
+  /** @param {Question[]} all */
+  spot(all) {
+    const { fresh, projects, mark } = news(all, shared(OPENED), this.open);
+    this.fresh = fresh;
+    this.freshProjects = projects;
+    if (JSON.stringify(shared(OPENED)) !== JSON.stringify(mark)) setShared(OPENED, mark);
+  }
+
   /**
    * @param {string} project
    * @param {number} number
@@ -444,6 +463,7 @@ export default class Tempo extends View {
     this.viewing = project === this.mine?.project ? null : project;
     this.open = { project, number, question: null, pick: null, notice: null };
     this.note.set_value("");
+    this.spot(this.all);
     cx.notify();
     await this.load(cx);
   }
@@ -691,7 +711,7 @@ export default class Tempo extends View {
     // are always a click away.
     if (this.error) return [];
     const here = this.mine ? (this.mine.project ?? place(this.mine)) : null;
-    const bar = projectBar(this.all, here, this.viewing ?? here);
+    const bar = projectBar(this.all, here, this.viewing ?? here, this.freshProjects);
     if (!bar) return [];
     /** @param {string} project */
     const pick = (project) => (/** @type {any} */ _e, /** @type {Context} */ cx) => {
@@ -748,15 +768,18 @@ export default class Tempo extends View {
               .text_size(size(-1))
               .text_color(t.dim)
               .children(
-                bar.others.map(({ project, count }) =>
-                  div()
+                bar.others.map(({ project, count, fresh }) =>
+                  h_flex()
                     .id(`project-${project}`)
                     .flex_none()
+                    .gap(4)
+                    .items_center()
                     .whitespace_nowrap()
                     .cursor_pointer()
                     .hover((s) => s.text_color(t.foreground))
                     .on_click(pick(project))
-                    .child(`${project} ${count}`),
+                    .child(`${project} ${count}`)
+                    .when(fresh, (el) => el.child(dot(t))),
                 ),
               ),
           ),
@@ -780,12 +803,15 @@ export default class Tempo extends View {
       .hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => cx.spawn((cx) => this.show(q.project, q.number, cx)))
       .child(
-        div()
+        h_flex()
           .flex_none()
           .min_w(34)
+          .gap(5)
+          .items_center()
           .whitespace_nowrap()
           .text_color(q.waiting ? t.working : t.accent)
-          .child(q.label),
+          .child(q.label)
+          .when(this.fresh.has(`${q.number}:${q.project}`), (el) => el.child(dot(t))),
       )
       .child(
         v_flex()
@@ -1121,6 +1147,12 @@ function badge(text, fill, color) {
     .text_size(size(-2))
     .font_semibold()
     .child(text);
+}
+
+// The dot for something new, in Herdr's colour for an agent that is done and waits on you.
+/** @param {Theme} t */
+function dot(t) {
+  return div().flex_none().w(7).h(7).rounded_full().bg(t.done);
 }
 
 /**

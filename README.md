@@ -20,7 +20,8 @@ It is a mod, a small plugin that runs inside Herdr.
   projects with open questions, with their counts. Click one to list its questions.
 - Each question shows what Tempo's page shows: the question to answer first is marked
   "Start here" with Claude's reason, an easy one is marked "quick", and each shows how
-  long it has been open.
+  long it has been open. A dot marks a question Claude asked, reworded or added to since
+  you last opened it, and the projects in the bar that have one.
 - Click one to read its context and options. Pick an option, add a note if you like, and
   send it; the panel then goes back to the list. Or send just the note to ask Claude for
   more, and watch the reply arrive in the question's thread.
