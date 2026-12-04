@@ -15,6 +15,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   thread. Pick an option, add a note if you like, and send the answer; or send only the
   note to ask Claude for more context.
 - After an answer, the panel goes back to the list of open questions.
+- A Dismiss button closes a question that no longer matters, without an answer; Tempo
+  archives it and tells Claude, with the note if there is one. It needs a Tempo with
+  `tempo dismiss` (the next release after 0.14.0). A question dismissed elsewhere while
+  a note is typed says "dismissed elsewhere".
 - A project bar above the list, as in Tempo's terminal sidebar: `◂ project · N open ▸` to
   step between projects, and a line naming the other projects with open questions, each a
   click away. Another project's questions are no longer hidden behind its tab, and the bar

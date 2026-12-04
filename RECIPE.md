@@ -4,7 +4,8 @@ A panel in Herdr's side panel, beside Files and Changes, that lists the open que
 [Tempo](https://github.com/andrebras/tempo) holds for the project in the shown space. Tempo
 keeps the questions Claude asks while it works. A click opens a question in the panel: its
 context, its options with the recommended one marked, a note box, and its thread. The
-person picks an option and sends the answer, or sends only a note to ask for more. A notice
+person picks an option and sends the answer, sends only a note to ask for more, or
+dismisses a question that no longer matters. A notice
 says when a new question arrives, a project bar above the list leads to other projects'
 questions, and the Tempo button in the tab bar shows the open count while the panel is hidden.
 
@@ -71,12 +72,14 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
     others a `border` border and `surface` fill; `hover` fill on hover.
   - A note box: placeholder "A note, or what you need to know", 3 lines high, growing to
     10. Radius 8, a 1px `input` border, `background` fill, `size(1)`.
-  - Two buttons side by side, each half the width, 32px high, radius 8, medium weight:
-    "Send answer" (`solid` with `solid_foreground` when it can act, else `raised` with
-    `dim`) and "Ask for more context" (a `border` border on `surface`; `foreground` text
-    when it can act, else `dim`). While sending, the first reads "Sending…".
+  - Three buttons side by side, 8px apart, each a third of the width, 32px high, radius 8,
+    medium weight: "Send answer" (`solid` with `solid_foreground` when it can act, else
+    `raised` with `dim`), then "Ask for more context" and "Dismiss" (each a `border` border
+    on `surface`; `foreground` text when it can act, else `dim`). While sending, the first
+    reads "Sending…" and none can act.
   - A `dim` hint at `size(-1)`: "Pick an option to answer. To send only a note, use Ask
-    for more context: the question stays open."
+    for more context: the question stays open. ⌘Enter in the note does either (Ctrl+Enter
+    on Linux). Dismiss closes a question that no longer matters, without an answer."
   - **Thread**, when the question has entries: a "Thread" heading, then one `surface` block
     per entry (radius 6, 8x6px padding): "You" or "Claude" and the time (`YYYY-MM-DD
     HH:MM`) in `dim`, then the text as Markdown. An answer reads `answered (b) <option>`, then
@@ -120,6 +123,14 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   "unrecognized arguments: --version"; the answer is then sent again without it.
 - **Ask for more context** (only with a note): `tempo reply <n> --project <p> -- <note>`.
   The note box empties and the question reloads, with "Waiting on Claude…" shown.
+- **Dismiss** (always, unless the question left the list): `tempo dismiss <n> --project
+  <p>`, with `--note=<note>` when the note isn't empty. Tempo closes the question without
+  an answer, moves it to archived, and tells Claude, with the note. Then a "Dismissed Q<n>"
+  notice ("Claude will be told."), and the panel goes back to the list of open questions,
+  as after an answer. A Tempo without `tempo dismiss` (0.14.0 and older) fails with
+  "invalid choice: 'dismiss'"; instead of that text, an error notice says "Dismissing a
+  question needs a newer Tempo, one with the tempo dismiss command. Update Tempo, then try
+  again." The question stays.
 - **Cmd+Enter** (Ctrl+Enter on Linux) in the note does what Send answer does with an
   option picked, else what Ask for more context does with a note, else nothing. Enter and
   Shift+Enter start a new line.
@@ -127,8 +138,8 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
 - **An open question** reloads when its version or waiting state changes, and closes when
   it is no longer open. With a note typed, it stays instead, so the note isn't lost: a line
   says "Q<n> was answered elsewhere, so it is no longer open. Your note is still here to
-  copy." (or archived, from `tempo show --json`'s status), both buttons and Cmd+Enter do
-  nothing, and `←` goes back. If it is reopened meanwhile, it can be answered again.
+  copy." (or "was dismissed elsewhere" when `tempo show --json` has `dismissed`, else
+  archived, from its status), the buttons and Cmd+Enter do nothing, and `←` goes back. If it is reopened meanwhile, it can be answered again.
 - **New questions:** each read compares the newest `created_at` with the one last
   announced. Up to three new ones get a notice, "Tempo: Q<n> in <project>" with the title,
   for 8 seconds. Whatever its project, a click opens the question when the panel shows
@@ -140,14 +151,14 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   has its label in `working`.
 - **Palette:** "Show or hide Tempo" toggles the panel. "Show the open questions" only shows
   it (`layout.select` with `show`), so it never hides it.
-- **Never:** edits or deletes a question, opens Tempo's database itself, or touches the
+- **Never:** edits or deletes a question (a dismissal only archives it), opens Tempo's database itself, or touches the
   network.
 
 ## Built from
 
 - **Mod:** `mods/tempo/` with `main.js` (the view), the modules it imports that know
   nothing about Herdr (`text.js`, `questions.js`, `commands.js`, `timing.js`,
-  `reads.js`, `note.js`), `icon.svg` (the button's icon) and `mod.json`:
+  `reads.js`, `note.js`, `answer.js`, `dismiss.js`), `icon.svg` (the button's icon) and `mod.json`:
   `place: "none"`, title "Tempo", `panel: {title: "Tempo", icon: "icon.svg"}`, and two
   palette entries in group "Tempo": "Show or hide Tempo" (`layout.toggle {id: "panel",
   stack: "panel-body", child: "panel-tempo"}`, words `questions sidebar panel`) and "Show
@@ -160,7 +171,7 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
 - **Commands:** `layout.select {stack: "panel-body", child: "panel-tempo", show: true}`
   from a notice; the mod's own `tempo.open` and `tempo.open:<n>:<project>`.
 - **Programs:** `/bin/sh -c "command -v tempo"`, else `~/.local/bin/tempo` when
-  `/bin/test -x` passes; `tempo list`, `show`, `answer` and `reply` as above, with a
+  `/bin/test -x` passes; `tempo list`, `show`, `answer`, `reply` and `dismiss` as above, with a
   15-second limit on the reads; `/bin/test -e` to find the database.
 - **Watched:** `~/.claude/tempo`, or `~/.claude/open-questions` (its name before a rename),
   whichever holds `questions.db`.
@@ -178,7 +189,7 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   watching it starts a read after every read.
 - **Compare with `?? null`:** with no shown space, `undefined` and `null` must not count as
   a change, or each draw starts a read that draws again, without end.
-- **Pass the note as one word** (`--note=<note>`) and the follow-up after `--`, so text that
+- **Pass the note as one word** (`--note=<note>`, for an answer and a dismissal) and the follow-up after `--`, so text that
   starts with a dash isn't read as an option.
 - `tempo show --json` has no waiting state; take it from the list.
 - **Redraw once a minute** while the panel shows: a read draws only when the questions
@@ -200,11 +211,14 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   one with a recommended option and at most three options shows "quick"; each shows
   "open 1 minute" and the age moves on while the panel shows.
 - Clicking a question shows its context, its options with "recommended" on the right one,
-  the note box and the two buttons; "Send answer" stays dim until an option is picked.
+  the note box and the three buttons; "Send answer" stays dim until an option is picked.
 - Picking an option and sending answers it in Tempo, shows "Answered Q<n>" and goes back
   to the list.
 - A note sent with "Ask for more context" appears in the thread, and the waiting line
   shows.
+- "Dismiss" with a note shows "Dismissed Q<n>" and goes back to the list; `tempo show <n>`
+  has the question archived and dismissed, with the note. With Tempo 0.14.0 it shows the
+  notice that a newer Tempo is needed, and the question stays open.
 - `tempo add` in another terminal shows a notice within a few seconds, and the list gains
   the question.
 - With open questions in another project too, the bar's second line names it with its
