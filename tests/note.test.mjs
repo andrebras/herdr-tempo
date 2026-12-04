@@ -55,8 +55,15 @@ test("a question Tempo can't say more about is no longer here", () => {
 
 test("a question dismissed elsewhere says so, though Tempo has it archived", () => {
   assert.equal(
-    leftNotice(5, "archived", true),
+    leftNotice(5, "archived", "user"),
     "Q5 was dismissed elsewhere, so it is no longer open. Your note is still here to copy.",
+  );
+});
+
+test("a question Claude withdrew says so", () => {
+  assert.equal(
+    leftNotice(6, "archived", "claude"),
+    "Q6 was withdrawn by Claude, so it is no longer open. Your note is still here to copy.",
   );
 });
 

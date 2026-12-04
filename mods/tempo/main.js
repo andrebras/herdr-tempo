@@ -411,7 +411,7 @@ export default class Tempo extends View {
       const status = shown?.status ?? null;
       // Open again (reopened meanwhile): the next read lists it.
       if (this.open !== open || status === "open") return;
-      const notice = leftNotice(number, status, Boolean(shown?.dismissed));
+      const notice = leftNotice(number, status, shown?.dismissed?.author ?? null);
       Object.assign(open, { left: true, pick: null, notice });
       cx.notify();
     } else if (open.left || now.updated_at !== question?.updated_at || now.waiting !== question?.waiting) {
