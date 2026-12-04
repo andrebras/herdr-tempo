@@ -27,17 +27,20 @@ export function withoutTypedBreak(text, cursor) {
   return text.slice(0, cursor - 1) + text.slice(cursor);
 }
 
-// What to say when the open question leaves the list while a note is typed: answered or
-// archived elsewhere (Tempo's page, the terminal, another panel), by its status in Tempo.
-// The note stays on screen to copy, as on Tempo's page.
+// What to say when the open question leaves the list while a note is typed: answered,
+// dismissed or archived elsewhere (Tempo's page, the terminal, another panel), by its status
+// in Tempo. A dismissed question is archived too, so dismissed counts first; a Tempo older
+// than `tempo dismiss` doesn't say. The note stays on screen to copy, as on Tempo's page.
 /**
  * @param {number} number
  * @param {string | null | undefined} status
+ * @param {boolean} [dismissed]
  * @returns {string}
  */
-export function leftNotice(number, status) {
-  const what =
-    status === "answered"
+export function leftNotice(number, status, dismissed = false) {
+  const what = dismissed
+    ? "was dismissed elsewhere"
+    : status === "answered"
       ? "was answered elsewhere"
       : status === "archived"
         ? "was archived elsewhere"

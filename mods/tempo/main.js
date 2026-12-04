@@ -403,16 +403,16 @@ export default class Tempo extends View {
         this.open = null;
         return cx.notify();
       }
-      const status = await tempo(
+      const shown = await tempo(
         /** @type {string} */ (this.tempo),
         ["show", String(number), "--json", "--project", project],
         home(),
-      )
-        .then((q) => q.status)
-        .catch(() => null);
+      ).catch(() => null);
+      const status = shown?.status ?? null;
       // Open again (reopened meanwhile): the next read lists it.
       if (this.open !== open || status === "open") return;
-      Object.assign(open, { left: true, pick: null, notice: leftNotice(number, status) });
+      const notice = leftNotice(number, status, Boolean(shown?.dismissed));
+      Object.assign(open, { left: true, pick: null, notice });
       cx.notify();
     } else if (open.left || now.updated_at !== question?.updated_at || now.waiting !== question?.waiting) {
       // Back in the list (reopened elsewhere): it can be answered again.
