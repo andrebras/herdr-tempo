@@ -1,6 +1,6 @@
 {
   "name": "herdr-tempo",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Tempo's questions in a panel of the Herdr desktop app",
   "license": "Apache-2.0",
