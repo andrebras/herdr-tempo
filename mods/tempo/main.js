@@ -624,16 +624,13 @@ export default class Tempo extends View {
     // every mod), so a task switches, and draws the new space's list right after this frame.
     if (this.tempo && cwd !== (this.mine?.cwd ?? null)) cx.spawn((cx) => this.switchSpace(cx));
     const body = this.open ? this.detail(t) : this.list(t, cwd);
-    // Drawn as Files and Changes are, beside them.
+    // Drawn as Files and Changes are beside it in Herdr's layout: bare, with no border,
+    // corners or fill of its own, so the side panel's surface shows through.
     return v_flex()
       .id("tempo")
       .size_full()
       .min_h(0)
-      .rounded(10)
       .overflow_hidden()
-      .bg(t.background)
-      .border_1()
-      .border_color(t.border)
       .text_size(size(0))
       .text_color(t.foreground)
       .child(this.header(t))
@@ -645,13 +642,12 @@ export default class Tempo extends View {
   /** @param {Theme} t */
   header(t) {
     return h_flex()
-      .h(42)
+      .h(32)
       .flex_none()
       .px(14)
       .gap(8)
       .items_center()
-      .border_b(1)
-      .border_color(t.border)
+      .text_size(12.5)
       .when(Boolean(this.open), (el) =>
         el.child(
           div()
@@ -667,14 +663,13 @@ export default class Tempo extends View {
             .child("←"),
         ),
       )
-      .child(div().font_semibold().child("Tempo"))
+      .child(div().font_medium().child("Tempo"))
       .child(
         div()
           .flex_1()
           .min_w(0)
           .truncate()
           .text_right()
-          .text_size(size(-1))
           .text_color(t.dim)
           .child(this.open ? `Q${this.open.number}` : (this.viewing ?? place(this.mine))),
       );
@@ -723,7 +718,7 @@ export default class Tempo extends View {
       text = cwd ? "Reading…" : "This space isn't on this computer.";
     else if (mine.length === 0) text = this.viewing ? "No open questions left." : "No open questions here.";
     if (text === null) return [];
-    return [div().px(4).py(6).text_size(size(-1)).text_color(t.muted).child(text)];
+    return [div().px(6).py(6).text_size(size(-1)).text_color(t.muted).child(text)];
   }
 
   // Which project lists, as the TUI's sidebar shows it: "◂ project · N open ▸", the arrows
@@ -855,7 +850,7 @@ export default class Tempo extends View {
     // render draws this only while a question shows.
     const open = /** @type {Open} */ (this.open);
     const q = open.question;
-    const pane = v_flex().id("tempo-detail").flex_1().min_h(0).overflow_y_scrollbar().p(12).gap(12);
+    const pane = v_flex().id("tempo-detail").flex_1().min_h(0).overflow_y_scrollbar().px(14).py(12).gap(12);
     if (!q) return pane.child(div().text_color(t.muted).child("Reading…"));
     const pick = open.pick;
     return pane
@@ -1187,5 +1182,5 @@ function dot(t) {
  * @param {string} text
  */
 function heading(t, text) {
-  return div().px(2).pt(6).text_size(size(-1)).text_color(t.dim).truncate().child(text);
+  return div().px(6).pt(6).text_size(size(-1)).text_color(t.dim).truncate().child(text);
 }

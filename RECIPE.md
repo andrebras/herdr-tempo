@@ -16,12 +16,13 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
 - **Sizes:** text follows the terminal font size (`settings().font_size`, 14 when unset).
   Below, `size(n)` means that size minus 1, plus `n`: the list is `size(0)`, labels
   `size(-1)`, question text `size(1)`, the question's title `size(2)`.
-- **The panel:** fills Herdr's side panel. Radius 10, a 1px `border`, `background` fill,
-  `foreground` text, clipped at its edges.
-- **Header:** 42px high, 14px side padding, 8px gaps, a 1px `border` line under it. Left to
-  right: a back arrow `←` (20px wide, `muted`) only while a question is open; "Tempo"
-  (semibold); then, right-aligned in `dim` at `size(-1)`, the listed project's name, or
-  `Q<n>` while a question is open.
+- **The panel:** fills Herdr's side panel, bare as Files and Changes are there: no border,
+  corners or fill of its own, so the side panel's surface shows through. `foreground`
+  text, clipped at its edges. Its content lines up 14px from the side, as the header's.
+- **Header:** as Files' and Changes' bare headers: 32px high, 14px side padding, 8px gaps,
+  12.5px text, no line under it. Left to right: a back arrow `←` (20px wide, `muted`) only
+  while a question is open; "Tempo" (medium weight); then, right-aligned in `dim`, the
+  listed project's name, or `Q<n>` while a question is open.
 - **Project bar:** under the header, as Tempo's terminal sidebar has it, so it stays two
   lines however many projects wait. 10x6px padding, a 1px `border` line under it; it
   doesn't scroll with the list.
@@ -58,7 +59,7 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   - **Status line**, when there is nothing to list: one `size(-1)` `muted` line. "The tempo
     command wasn't found. Install it with /tempo:install.", the error text, "Reading…",
     "This space isn't on this computer." or "No open questions here."
-- **A question:** scrolls; 12px padding, 12px gaps. Top to bottom:
+- **A question:** scrolls; 14x12px padding, 12px gaps. Top to bottom:
   - The label in `accent`, "reworded (version N)" once Claude has reworded it, and the
     goal, these two in `dim`, at `size(-1)`; the title below,
     `size(2)`, semibold; then the facts line (not once the question was answered
