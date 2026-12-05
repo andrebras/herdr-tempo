@@ -27,20 +27,28 @@ export function withoutTypedBreak(text, cursor) {
   return text.slice(0, cursor - 1) + text.slice(cursor);
 }
 
-// What to say when the open question leaves the list while a note is typed: answered or
-// archived elsewhere (Tempo's page, the terminal, another panel), by its status in Tempo.
-// The note stays on screen to copy, as on Tempo's page.
+// What to say when the open question leaves the list while a note is typed: answered,
+// dismissed or archived elsewhere (Tempo's page, the terminal, another panel), or withdrawn
+// by Claude, by its status in Tempo. Who closed it without an answer (`dismissed.author` in
+// `tempo show --json`: "user" or "claude") counts first, as such a question is archived
+// too; a Tempo older than `tempo dismiss` doesn't say. The note stays on screen to copy, as
+// on Tempo's page.
 /**
  * @param {number} number
  * @param {string | null | undefined} status
+ * @param {string | null} [dismissedBy]
  * @returns {string}
  */
-export function leftNotice(number, status) {
+export function leftNotice(number, status, dismissedBy = null) {
   const what =
-    status === "answered"
-      ? "was answered elsewhere"
-      : status === "archived"
-        ? "was archived elsewhere"
-        : "is no longer here";
+    dismissedBy === "claude"
+      ? "was withdrawn by Claude"
+      : dismissedBy
+        ? "was dismissed elsewhere"
+        : status === "answered"
+          ? "was answered elsewhere"
+          : status === "archived"
+            ? "was archived elsewhere"
+            : "is no longer here";
   return `Q${number} ${what}, so it is no longer open. Your note is still here to copy.`;
 }

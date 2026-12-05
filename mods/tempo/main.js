@@ -1,19 +1,20 @@
 // Tempo in Herdr: the open questions of the shown space's project, beside the terminals,
 // with a bar to step to the other projects' questions, as Tempo's terminal sidebar has.
 // A click shows the question in this panel: its context, its options and its thread. You
-// pick an option (with an optional note) and send it, or ask Claude for more. These are the
-// person's own clicks, sent with `tempo answer` and `tempo reply`, as the page sends them.
+// pick an option (with an optional note) and send it, ask Claude for more, or dismiss the
+// question. These are the person's own clicks, sent with `tempo answer`, `tempo reply` and
+// `tempo dismiss`, as the page sends them.
 // It lives in Herdr's side panel, beside Files and Changes (`panel` in mod.json). A toast
 // says when a new question arrives; a click on it shows the panel, or the question when
 // the panel already shows.
 //
 // It runs programs: `tempo list --json` every few seconds (less often while the window is
-// hidden), `tempo show --json` for the open question, and `tempo answer` or `tempo reply`
-// when you send.
+// hidden), `tempo show --json` for the open question, and `tempo answer`, `tempo reply` or
+// `tempo dismiss` when you send.
 //
 // This file is the view and what talks to Herdr; what knows nothing about Herdr is in
 // modules beside it (text.js, questions.js, commands.js, timing.js, reads.js, note.js,
-// answer.js), with tests.
+// answer.js, dismiss.js), with tests.
 
 import { View, div } from "gpui-kit";
 import { h_flex, Textarea, TextareaState, TextView, v_flex } from "gpui-base";
@@ -35,6 +36,7 @@ import {
 } from "herdr";
 import { answerArgs, refusal, rewordNotice } from "./answer.js";
 import { parseCommand } from "./commands.js";
+import { dismissArgs, dismissTooOld, TOO_OLD } from "./dismiss.js";
 import { leftNotice, submitAction, withoutTypedBreak } from "./note.js";
 import { closes, goals, news, projectBar, stillViewing, toasts, unannounced } from "./questions.js";
 import { Reads } from "./reads.js";
@@ -401,16 +403,16 @@ export default class Tempo extends View {
         this.open = null;
         return cx.notify();
       }
-      const status = await tempo(
+      const shown = await tempo(
         /** @type {string} */ (this.tempo),
         ["show", String(number), "--json", "--project", project],
         home(),
-      )
-        .then((q) => q.status)
-        .catch(() => null);
+      ).catch(() => null);
+      const status = shown?.status ?? null;
       // Open again (reopened meanwhile): the next read lists it.
       if (this.open !== open || status === "open") return;
-      Object.assign(open, { left: true, pick: null, notice: leftNotice(number, status) });
+      const notice = leftNotice(number, status, shown?.dismissed?.author ?? null);
+      Object.assign(open, { left: true, pick: null, notice });
       cx.notify();
     } else if (open.left || now.updated_at !== question?.updated_at || now.waiting !== question?.waiting) {
       // Back in the list (reopened elsewhere): it can be answered again.
@@ -564,7 +566,30 @@ export default class Tempo extends View {
     cx.notify();
   }
 
-  // Run what the person sent (tempo answer or tempo reply), with both buttons off while it
+  // The person closes the question without an answer: it no longer matters. Claude is told,
+  // with the note when there is one, and the panel goes back to the list, as after an
+  // answer. A Tempo without `tempo dismiss` gets a notice saying so, not its own error.
+  /** @param {AsyncContext} cx */
+  async dismiss(cx) {
+    const { project, number } = this.open ?? {};
+    if (!project || !number || this.open?.left || this.sending) return;
+    const args = dismissArgs({ number, project, note: this.note.value() });
+    const r = await this.deliver(cx, args, "The question wasn't dismissed.", dismissTooOld);
+    if (dismissTooOld(r.stderr)) notify({ title: "Tempo", body: TOO_OLD, level: "error" });
+    else if (r.ok) {
+      notify({
+        title: `Dismissed Q${number}`,
+        body: "Claude will be told.",
+        level: "success",
+        timeout: BRIEF_TOAST_MS,
+      });
+      this.open = null;
+      await this.refresh(cx, true);
+    }
+    cx.notify();
+  }
+
+  // Run what the person sent (tempo answer, reply or dismiss), with the buttons off while it
   // runs. ok when it worked; else a toast says why, with failed when tempo doesn't, unless
   // handled says the caller deals with that error itself.
   /**
@@ -911,7 +936,8 @@ export default class Tempo extends View {
               false,
               (cx) => this.followUp(cx),
             ),
-          ),
+          )
+          .child(this.button(t, "tempo-dismiss", "Dismiss", !open.left, false, (cx) => this.dismiss(cx))),
       )
       .child(
         div()
@@ -919,7 +945,8 @@ export default class Tempo extends View {
           .text_color(t.dim)
           .child(
             "Pick an option to answer. To send only a note, use Ask for more context: the question stays open. " +
-              "⌘Enter in the note does either (Ctrl+Enter on Linux).",
+              "⌘Enter in the note does either (Ctrl+Enter on Linux). " +
+              "Dismiss closes a question that no longer matters, without an answer.",
           ),
       )
       .when(q.entries.length > 0, (el) =>
