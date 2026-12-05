@@ -49,6 +49,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The panel is drawn bare, as Files and Changes are in Herdr's new default layout: no
+  border, rounded corners or fill of its own, a 32px header without a line under it, and
+  its content lined up with the header. It no longer looks like a card inside the side
+  panel.
 - The license is now the Apache License 2.0 instead of MIT, as in the other Herdr mods. It
   adds an explicit patent grant.
 
