@@ -80,16 +80,17 @@ test("no new questions, no toasts", () => {
   assert.deepEqual(toasts([], { shown: true, reveal }), []);
 });
 
-test("questions group by goal in tempo's order, those without one last under Other", () => {
-  const q1 = { number: 1, goal: null };
-  const q2 = { number: 2, goal: "Ship" };
-  const q3 = { number: 3, goal: "Fix" };
-  const q4 = { number: 4, goal: "Ship" };
+test("questions group by goal in tempo's order, Other included, wherever it comes", () => {
   const q5 = { number: 5 };
-  assert.deepEqual(goals([q1, q2, q3, q4, q5]), [
-    ["Ship", [q2, q4]],
+  const q4 = { number: 4, goal: "Ship" };
+  const q2 = { number: 2, goal: "Ship" };
+  const q1 = { number: 1, goal: null };
+  const q3 = { number: 3, goal: "Fix" };
+  // Tempo lists the newest news first: here the questions without a goal lead.
+  assert.deepEqual(goals([q5, q1, q4, q2, q3]), [
+    ["Other", [q5, q1]],
+    ["Ship", [q4, q2]],
     ["Fix", [q3]],
-    ["Other", [q1, q5]],
   ]);
   assert.deepEqual(goals([]), []);
 });

@@ -113,20 +113,18 @@ export function toasts(fresh, { shown, reveal }) {
   return list;
 }
 
-// Questions by goal, keeping tempo's order, each group with the heading to show above it.
-// Questions without a goal come last, under "Other", as on Tempo's page; when no question
-// has a goal there is one group and no heading ("").
+// Questions by goal, each group with the heading to show above it. The groups keep tempo's
+// order (the goal with the newest news first), "Other" included, as on Tempo's page: the
+// questions without a goal go under "Other" wherever tempo puts them. When no question has
+// a goal there is one group and no heading ("").
 /**
  * @param {Question[]} questions
  * @returns {[string, Question[]][]}
  */
 export function goals(questions) {
   const groups = groupBy(questions, (q) => q.goal ?? "");
-  const withGoal = groups.filter(([g]) => g);
-  const without = groups
-    .filter(([g]) => !g)
-    .map(([, qs]) => /** @type {[string, Question[]]} */ ([withGoal.length ? "Other" : "", qs]));
-  return [...withGoal, ...without];
+  const named = groups.some(([g]) => g);
+  return groups.map(([g, qs]) => /** @type {[string, Question[]]} */ ([g || (named ? "Other" : ""), qs]));
 }
 
 /**
