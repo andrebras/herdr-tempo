@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Cmd+Shift+T shows and hides the panel. The key ships in `keys.json`; add it to your own
+  `~/.config/herdr-app/keys.json` (the README says how).
+
 ## [0.2.0] - 2026-12-12
 
 ### Changed

@@ -78,13 +78,17 @@ Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/andreb
 
    It prints `check passed:` followed by the mod's path.
 
+4. Add the shortcut: copy the `cmd-shift-t` entry from this repo's `keys.json` into the
+   `global` section of `~/.config/herdr-app/keys.json`. If Cmd+Shift+T already does
+   something there, pick another key.
+
 To update it, delete `~/.config/herdr-app/mods/tempo` and copy the folder again. To remove
 it, delete that folder.
 
 ## Usage
 
 The panel sits in Herdr's side panel, beside Files and Changes. The Tempo button in the tab
-bar shows and hides it.
+bar shows and hides it, and so does Cmd+Shift+T.
 
 Herdr adds the panel to its own layouts by itself. A layout of your own (a file in
 `~/.config/herdr-app/layouts/`) only shows what it lists, so add the panel to its
