@@ -38,8 +38,9 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
     only the second line shows.
 - **List:** scrolls; 8px padding, 2px between rows.
   - **Goal headings:** the goal's name, `size(-1)`, `dim`, 6px above, cut when too long.
-    Questions without a goal come last, under "Other" when any question has a goal, and
-    with no heading when none has, as on Tempo's page.
+    The groups keep Tempo's order (the goal with the newest question first). Questions
+    without a goal go under "Other" when any question has a goal, wherever Tempo puts them,
+    and with no heading when none has, as on Tempo's page.
   - **Rows:** 6x5px padding, radius 6, `hover` fill on hover. The label (`Q12`, at least
     34px, never wrapped) in `accent`, or `working` while Claude owes a reply to a
     follow-up, with the new dot 5px after it when the question has something new; then,
