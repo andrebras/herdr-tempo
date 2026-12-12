@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-12
+
 ### Added
 
 - Cmd+Shift+T shows and hides the panel. The key ships in `keys.json`; add it to your own
@@ -85,6 +87,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Tempo's page or in the terminal). The question stays on screen with a line saying so, and
   the note is still there to copy.
 
-[Unreleased]: https://github.com/andrebras/herdr-tempo/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/andrebras/herdr-tempo/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/andrebras/herdr-tempo/releases/tag/v0.3.0
 [0.2.0]: https://github.com/andrebras/herdr-tempo/releases/tag/v0.2.0
 [0.1.0]: https://github.com/andrebras/herdr-tempo/releases/tag/v0.1.0
