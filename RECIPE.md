@@ -166,6 +166,8 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   stack: "panel-body", child: "panel-tempo"}`, words `questions sidebar panel`) and "Show
   the open questions" (`layout.select {stack: "panel-body", child: "panel-tempo", show:
   true}`, words `questions`).
+- **Keys:** `keys.json` binds Cmd+Shift+T in the `global` section to the same
+  `layout.toggle` as "Show or hide Tempo", so the key shows and hides the panel.
 - **Libraries:** `View` and `div` from `gpui-kit`; `h_flex`, `v_flex`, `Textarea`,
   `TextareaState` and `TextView` (Markdown, with `raw_html(false)`) from `gpui-base`.
 - **Herdr functions:** `spaces`, `panes`, `layout`, `theme`, `settings`, `window`, `home`,

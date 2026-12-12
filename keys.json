@@ -1,0 +1,8 @@
+{
+  "global": {
+    "cmd-shift-t": {
+      "command": "layout.toggle",
+      "args": { "id": "panel", "stack": "panel-body", "child": "panel-tempo" }
+    }
+  }
+}
