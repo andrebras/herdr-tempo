@@ -114,7 +114,7 @@ export function toasts(fresh, { shown, reveal }) {
 }
 
 // Questions by goal, each group with the heading to show above it. The groups keep tempo's
-// order (the goal with the newest news first), "Other" included, as on Tempo's page: the
+// order (the goal with the newest question first), "Other" included, as on Tempo's page: the
 // questions without a goal go under "Other" wherever tempo puts them. When no question has
 // a goal there is one group and no heading ("").
 /**

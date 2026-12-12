@@ -86,7 +86,7 @@ test("questions group by goal in tempo's order, Other included, wherever it come
   const q2 = { number: 2, goal: "Ship" };
   const q1 = { number: 1, goal: null };
   const q3 = { number: 3, goal: "Fix" };
-  // Tempo lists the newest news first: here the questions without a goal lead.
+  // Tempo lists the newest question first: here the questions without a goal lead.
   assert.deepEqual(goals([q5, q1, q4, q2, q3]), [
     ["Other", [q5, q1]],
     ["Ship", [q4, q2]],
