@@ -83,8 +83,8 @@ const DATABASE = /\/questions\.db(-wal)?$/;
 // The open questions already announced, as "number:project", shared so copies and reloads
 // never repeat a toast.
 const ANNOUNCED = "tempo.announced";
-// Every project's open-question count: Herdr shows it on the Tempo button while the panel
-// is hidden, so a question of another project is never missed.
+// The shown space's project's open-question count: Herdr shows it on the Tempo button while
+// the panel is hidden. Another project's new question still gets its notice.
 const BADGE = "tempo.badge";
 // When each open question was last opened in the panel (its activity then), so a question
 // Claude changed since gets a dot, as on Tempo's page; kept across restarts.
@@ -296,6 +296,7 @@ export default class Tempo extends View {
     const last = cwd ? this.known(cwd) : undefined;
     if (cwd && last) {
       this.mine = { cwd, questions: last, project: last[0]?.project ?? null };
+      showCount(last.length);
     } else {
       // Never seen: "Reading…" until the read ends, never the last space's questions.
       this.mine = null;
@@ -338,7 +339,7 @@ export default class Tempo extends View {
       // the toast's click needs it.
       this.announce(all);
       this.spot(all);
-      showCount(all.length);
+      showCount(this.mine?.questions.length ?? 0);
       this.viewing = stillViewing(all, this.viewing, this.open?.project);
       if (this.open && closes(this.open.project, this.viewing ?? this.mine?.project, elsewhere)) this.open = null;
       this.error = null;
