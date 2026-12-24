@@ -31,7 +31,7 @@ It is a mod, a small plugin that runs inside Herdr.
 - A new question shows a notice in Herdr. Click it to see the question, whatever its
   project.
 - While the panel is hidden, the Tempo button in the tab bar shows how many questions are
-  open, in every project.
+  open in the shown space's project.
 
 ## Requirements
 

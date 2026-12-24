@@ -148,8 +148,9 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   for 8 seconds. Whatever its project, a click opens the question when the panel shows
   (and lists its project once it closes), or shows the panel when it is hidden. The first
   read only sets the mark.
-- **Count:** every project's open count is shared as `tempo.badge`; Herdr shows it on the
-  Tempo button while the panel is hidden, so no project's question goes unseen.
+- **Count:** the shown space's project's open count is shared as `tempo.badge`; Herdr shows
+  it on the Tempo button while the panel is hidden. It follows a space switch at once.
+  Other projects' new questions still get their notice.
 - **Agent status:** the panel shows none of its own. A question where Claude owes a reply
   has its label in `working`.
 - **Palette:** "Show or hide Tempo" toggles the panel. "Show the open questions" only shows
@@ -230,7 +231,7 @@ questions, and the Tempo button in the tab bar shows the open count while the pa
   count; clicking it lists that project's questions, and the arrows lead back. With many
   projects waiting, the bar stays two lines. A notice for another project's question
   opens it.
-- With the panel hidden, the Tempo button shows the open count, and it changes when a
-  question is answered.
+- With the panel hidden, the Tempo button shows the shown project's open count; it changes
+  when a question is answered and when another space shows.
 - With `tempo` missing from `PATH` and `~/.local/bin`, the panel says "The tempo command
   wasn't found."

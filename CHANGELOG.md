@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Changed
+
+- The count on the Tempo button is now the shown space's project's open questions, not
+  every project's, so it matches the list. Other projects' new questions still show a notice.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added
